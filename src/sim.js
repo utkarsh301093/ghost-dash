@@ -30,8 +30,9 @@ export function touching(sh, x, y, r = R) {
 }
 
 /* levels: the *.rules.js files, in order. See LEVELS.md for what they hold. */
-export function createRun(T, levels, rand = Math.random) {
-  const N = levels.length, total = T.stageSeconds * N, xAt = t => T.speedStart * t + (T.speedEnd - T.speedStart) * t * t / (2 * total);
+/* from, of: which part of the full trip this is, so one level played alone keeps its real speed */
+export function createRun(K, levels, rand = Math.random, from = 0, of = levels.length) {
+  const N = levels.length, at = (a, b, q) => lerp(a, b, (from + q * N) / of), T = { ...K, speedStart: at(K.speedStart, K.speedEnd, 0), speedEnd: at(K.speedStart, K.speedEnd, 1), gapStart: at(K.gapStart, K.gapEnd, 0), gapEnd: at(K.gapStart, K.gapEnd, 1), spacingStart: at(K.spacingStart, K.spacingEnd, 0), spacingEnd: at(K.spacingStart, K.spacingEnd, 1) }, total = T.stageSeconds * N, xAt = t => T.speedStart * t + (T.speedEnd - T.speedStart) * t * t / (2 * total);
   const s = { t: 0, lt: 0, stage: 0, dist: 0, x: 0, x0: 0, speed: T.speedStart, y: 6, vy: 0, energy: 100, safe: 0, over: false, won: false, things: [], cups: [], events: [], stats: stats(), total, score: 0, force: 0 };
   let nextAt, lastY, dry, last, n;
   function enter(i) { s.stage = i; s.x0 = xAt(i * T.stageSeconds); s.things = []; s.cups = []; nextAt = i * T.stageSeconds + 3; lastY = 6; dry = 0; last = null; n = 0; plan(); }

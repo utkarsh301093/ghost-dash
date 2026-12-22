@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { createKit, shared, geo, mat } from './kit.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createKit, shared, geo } from './kit.js';
 import { createBoo } from './boo.js';
 import { lerp } from './sim.js';
 
@@ -35,8 +36,9 @@ export function createStage(cv, quality) {
 
   const boo = createBoo(); scene.add(boo);
   /* the coffee cup */
-  const K = createKit(1), cupProto = K.group([[geo.lathe([[0, 0], [.27, 0], [.29, .03], [.38, .86], [.36, .86]], 24), mat('flat', '#f7f3ea', { roughness: .6 })], [geo.lathe([[.312, .22], [.33, .22], [.366, .62], [.348, .62]], 24), mat('flat', '#a5682f', { roughness: .9 })], [geo.lathe([[.36, .84], [.41, .85], [.41, .91], [.37, .93], [.35, 1.02], [.3, 1.03], [.29, .99], [0, .99]], 24), mat('paint', '#fbfaf7')]]);
-  const cups = [], burst = []; let L = null, cur = -1, live = new Map(), envRT = null;
+  const paintAll = (g, c) => { if (g.index) g = g.toNonIndexed(); const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const MAXCUPS = 40, cupM = new THREE.InstancedMesh(mergeGeometries([paintAll(geo.lathe([[0, 0], [.27, 0], [.29, .03], [.38, .86], [.36, .86]], 24), '#f7f3ea'), paintAll(geo.lathe([[.312, .22], [.33, .22], [.366, .62], [.348, .62]], 24), '#a5682f'), paintAll(geo.lathe([[.36, .84], [.41, .85], [.41, .91], [.37, .93], [.35, 1.02], [.3, 1.03], [.29, .99], [0, .99]], 24), '#fbfaf7')]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), MAXCUPS), cupO = new THREE.Object3D(); cupM.castShadow = true; cupM.frustumCulled = false; scene.add(cupM);
+  const burst = []; let L = null, cur = -1, live = new Map();
 
   const S = { R, scene, cam, fx, levels: [], boo, comp, quality };
   /* builds a level's world and its moving things ahead of time */
@@ -48,9 +50,10 @@ export function createStage(cv, quality) {
   S.show = i => {
     if (cur === i) return; if (L) { live.forEach((v) => { L.hz.remove(v.obj); v.pool.push(v.obj); }); live.clear(); scene.remove(L.root); } L = S.levels[i]; cur = i; scene.add(L.root); const e = L.def.env, sd = new THREE.Vector3(...e.sun).normalize(); S.sunDir = sd;
     U.uSun.value.copy(sd); U.uSunC.value.set(e.sunColor || '#fff1dc'); U.uZen.value.set(e.zenith); U.uHor.value.set(e.horizon); U.uCloudC.value.set(e.cloudColor || '#fff'); U.uCloud.value = e.clouds === undefined ? .5 : e.clouds; sun.color.set(e.sunColor || '#fff1dc'); sun.intensity = e.sunPower === undefined ? 3.2 : e.sunPower; const hm = e.hemi || ['#dfe9f5', '#8c8069', .5]; hemi.color.set(hm[0]); hemi.groundColor.set(hm[1]); hemi.intensity = hm[2];
-    scene.fog.color.set(e.fog || e.horizon); scene.fog.density = e.fogDensity === undefined ? .004 : e.fogDensity; R.toneMappingExposure = e.exposure || 1; sat.saturation = e.saturation === undefined ? .18 : e.saturation; con.contrast = e.contrast === undefined ? .12 : e.contrast; U.uNoSun.value = 1; if (envRT) envRT.dispose(); envRT = pm.fromScene(skyScene, .02); U.uNoSun.value = 0; scene.environment = envRT.texture; scene.environmentIntensity = e.skyLight === undefined ? .8 : e.skyLight; shared.wind.value = e.wind === undefined ? 1 : e.wind; bloom.intensity = e.bloom === undefined ? .7 : e.bloom; weather.children.slice().forEach(c => { weather.remove(c); c.geometry.dispose(); c.material.dispose(); }); (e.weather || []).forEach(w => weather.add(flakes(w)));
+    scene.fog.color.set(e.fog || e.horizon); scene.fog.density = e.fogDensity === undefined ? .004 : e.fogDensity; R.toneMappingExposure = e.exposure || 1; sat.saturation = e.saturation === undefined ? .18 : e.saturation; con.contrast = e.contrast === undefined ? .12 : e.contrast; if (!L.env) { U.uNoSun.value = 1; L.env = pm.fromScene(skyScene, .02); U.uNoSun.value = 0; } scene.environment = L.env.texture; scene.environmentIntensity = e.skyLight === undefined ? .8 : e.skyLight; shared.wind.value = e.wind === undefined ? 1 : e.wind; bloom.intensity = e.bloom === undefined ? .7 : e.bloom; weather.clear(); (L.flakes = L.flakes || (e.weather || []).map(flakes)).forEach(f => weather.add(f));
   };
-  S.warm = () => { boo.warm(); S.levels.forEach((l, i) => { if (!l || l.warm) return; const was = cur; S.show(i); Object.values(l.pools).forEach(p => p.forEach(o => l.hz.add(o))); R.compile(scene, cam); Object.values(l.pools).forEach(p => p.forEach(o => l.hz.remove(o))); l.warm = true; if (was >= 0) S.show(was); }); };
+  /* draws a level once with everything in it, out of sight, so its textures and shaders are on the graphics card before Boo gets there */
+  S.warm = i => { const l = S.levels[i], was = cur, all = [], held = []; if (i === 0) boo.warm(); S.show(i); Object.values(l.pools).forEach(p => p.forEach(o => { held.push(o); l.hz.add(o); })); l.cells.forEach(c => { c[0].visible = true; l.hz.add(c[0]); }); l.root.traverse(o => { if (o.frustumCulled) { all.push(o); o.frustumCulled = false; } }); fx.puff(20, 5, 0, 1); flush(); cupM.count = 1; S.camera(20, 6, 0, true); comp.render(.016); all.forEach(o => o.frustumCulled = true); held.forEach(o => l.hz.remove(o)); l.cells.forEach(c => c[0].visible = false); if (was >= 0) S.show(was); };
   S.splash = (x, y, colour, n = 12) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 4; burst.push({ x, y, z: .4, vx: Math.cos(a) * v + 3, vy: Math.sin(a) * v + 2, vz: Math.random() * 4 - 1, l: .7, c: colour, s: .1 + Math.random() * .16 }); } };
   S.shake = 0;
   S.resize = (w, h, dpr) => { R.setPixelRatio(dpr); comp.setSize(w, h, false); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
@@ -64,9 +67,9 @@ export function createStage(cv, quality) {
     shared.time.value = v.t; S.shake *= Math.pow(.02, v.dt); S.camera(v.x, v.y, v.t, v.still); if (v.free) { cam.position.set(...v.free[0]); cam.lookAt(...v.free[1]); if (v.free[2]) { cam.fov = v.free[2]; cam.updateProjectionMatrix(); } }
     const ctx = { t: v.t, dt: v.dt, x: v.x, y: v.y, lt: s && s.lt || 0, fx, still: !!v.still }; if (L.update) L.update(ctx);
     boo.visible = !v.hide; boo.position.set(v.x, v.y, 0); boo.rotation.set(0, S.yaw * .72, 0); boo.set(v.mood, v.t, v.still); boo.position.y += v.still ? 0 : Math.sin(v.t * 3) * .05; if (v.blink && Math.floor(v.t * 9) % 2) boo.visible = false; if (!v.still) { boo.rotation.z = THREE.MathUtils.clamp((s && s.vy || 0) * -.012, -.12, .12); }
-    let n = 0; const cup = (x, y, key) => { let c = cups[n]; if (!c) { c = cups[n] = cupProto.clone(); scene.add(c); } n++; c.visible = true; c.position.set(x, y - .62 + (v.still ? 0 : Math.sin(v.t * 2.4 + key) * .12), 0); c.rotation.set(.12, v.still ? .4 : v.t * 1.5 + key, .1); c.scale.setScalar(1.2); if (!v.still) fx.puff(x + Math.sin(v.t * 2 + key) * .1, y + .85 + (v.t * .5 + key * .37) % .7, 0, .22, '#ffffff', .28 * (1 - (v.t * .5 + key * .37) % .7 / .7)); };
+    let n = 0; const cup = (x, y, key) => { if (n >= MAXCUPS) return; const c = cupO; c.position.set(x, y - .62 + (v.still ? 0 : Math.sin(v.t * 2.4 + key) * .12), 0); c.rotation.set(.12, v.still ? .4 : v.t * 1.5 + key, .1); c.scale.setScalar(1.2); c.updateMatrix(); cupM.setMatrixAt(n++, c.matrix); if (!v.still) fx.puff(x + Math.sin(v.t * 2 + key) * .1, y + .85 + (v.t * .5 + key * .37) % .7, 0, .22, '#ffffff', .28 * (1 - (v.t * .5 + key * .37) % .7 / .7)); };
     if (s && s.steps) grid(s, cup); else if (s) { const keep = new Set(); s.cups.forEach(c => cup(c.x, c.y, c.key)); s.things.forEach(o => { keep.add(o.key); let e = live.get(o.key); const h = L.def.hazards[o.id]; if (!e) { const pool = L.pools[o.id + (o.variant || 0) % (h.variants || 1)], obj = pool.pop() || h.create(L.kit, (o.variant || 0) % (h.variants || 1)); e = { obj, pool }; live.set(o.key, e); L.hz.add(obj); } h.update(e.obj, o, ctx); }); live.forEach((e, k) => { if (!keep.has(k)) { L.hz.remove(e.obj); e.pool.push(e.obj); live.delete(k); } }); }
-    for (; n < cups.length; n++) cups[n].visible = false;
+    cupM.count = n; cupM.visible = n > 0; cupM.instanceMatrix.needsUpdate = true;
     for (let i = burst.length - 1; i >= 0; i--) { const b = burst[i]; b.l -= v.dt; if (b.l <= 0) { burst.splice(i, 1); continue; } b.vy -= 14 * v.dt; b.x += b.vx * v.dt; b.y += b.vy * v.dt; b.z += b.vz * v.dt; fx.puff(b.x, b.y, b.z, b.s, b.c, Math.min(1, b.l * 2.5)); }
     const tx = 84 / sun.shadow.mapSize.x * 8, fxp = Math.round((v.x + 17) / tx) * tx; sun.target.position.set(fxp, 0, -6); sun.position.copy(sun.target.position).addScaledVector(S.sunDir, 130); sun.target.updateMatrixWorld(); weather.visible = !v.still; flush(); R.info.reset(); comp.render(v.dt);
   };

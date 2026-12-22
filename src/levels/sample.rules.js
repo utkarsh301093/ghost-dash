@@ -1,3 +1,0 @@
-export default { key: 'sample', name: 'Sample', at: 'in', cells: ['Surprise meetings', 'Scope creep', 'Slack pings'], plan: ({ rand }) => rand() < .5 ? 'meeting' : 'ping',
-  hazards: { meeting: { name: 'Surprise meetings', make: ({ rand, gap, lastY }) => { const y = Math.min(9, Math.max(3.2, lastY + (rand() * 2 - 1) * 4)); return { y, gap, w: 2 }; }, shapes: o => [['b', o.x - 1, -5, o.x + 1, o.y - o.gap / 2], ['b', o.x - 1, o.y + o.gap / 2, o.x + 1, 20]] },
-    ping: { name: 'Slack pings', make: ({ rand }) => ({ base: 4 + rand() * 4, w: 1.4, y: 9 }), pose: (o, t) => { o.py = o.base + Math.sin((t - o.at) * 2) * 1; o.y = o.base > 6 ? o.base - 3 : o.base + 3; }, shapes: o => [['c', o.x, o.py, .7]] } } };

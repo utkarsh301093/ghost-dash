@@ -1,11 +1,11 @@
 # Building a Ghost Dash level
 
-Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. Each level lasts 20 seconds. Four levels, one agent each. You own exactly two files:
+Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. Each level lasts 20 seconds. To add a place, add its key to `src/levels/order.js` and make two files:
 
 - `src/levels/<key>.rules.js`: pure logic, runs in Node, no three.js and no DOM.
 - `src/levels/<key>.js`: the 3D world and the 3D obstacles.
 
-Do not edit any other file, run git, install packages, or download anything. All art is made in code. If the shared code has a bug or lacks something you need, work around it in your file and mention it in your report. Read `src/kit.js` and `src/stage.js` before you start: they are short and are the real reference. `src/levels/sample.js` is a crude working example of the format (its look is the opposite of what we want).
+Do not edit any other file, run git, install packages, or download anything. All art is made in code. If the shared code has a bug or lacks something you need, work around it in your file and mention it in your report. Read `src/kit.js` and `src/stage.js` before you start: they are short and are the real reference. The four finished levels are the working examples.
 
 ## The world
 Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels 110-175 m, faster in later levels. Build from **x = -40 to x = 300** so the road ahead never runs out; put the landmarks people will recognise between x = 10 and x = 130.
