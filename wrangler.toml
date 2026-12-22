@@ -1,0 +1,9 @@
+# Ghost Dash on Cloudflare: static files only, separate from the main site. Deploy: npm run deploy
+name = "ghost-dash"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "ghostdash.utkarshsingh.ai", custom_domain = true }]
+
+[assets]
+directory = "./dist"
