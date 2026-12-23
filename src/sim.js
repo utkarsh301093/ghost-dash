@@ -11,8 +11,8 @@ export const TUNING = {
   gravity: 21,         // how quickly Boo drifts back down
   drain: 2.6,          // coffee lost per second (the meter holds 100)
   coffee: 11,          // coffee gained per cup
-  cupChance: .42,      // how often a cup follows an obstacle, 0 to 1
-  hit: 13,             // coffee lost per bump
+  cupChance: .38,      // how often a cup follows an obstacle, 0 to 1
+  hit: 15,             // coffee lost per bump
   safeSeconds: 1.2,    // after a bump, how long nothing else can hit Boo
   stepsPerChapter: 26  // reduced motion version: moves in a chapter
 };
