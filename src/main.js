@@ -2,26 +2,38 @@
 import { TUNING, createRun, createSteps, clamp, lerp } from './sim.js';
 import { ORDER } from './levels/order.js';
 import { createStage } from './stage.js';
+import { createIntro, LENGTH } from './intro.js';
 
 const q = new URLSearchParams(location.search), T = { ...TUNING }; for (const k in T) { const v = parseFloat(q.get(k)); if (v > 0) T[k] = v; }
 const $ = id => document.getElementById(id), box = $('stage'), cv = $('game'), mq = matchMedia('(prefers-reduced-motion: reduce)'), files = import.meta.glob(['./levels/*.js', '!./levels/order.js']);
 const phone = matchMedia('(pointer: coarse)').matches, quality = q.get('quality') || (phone ? 'low' : 'high'), later = ms => new Promise(r => setTimeout(r, ms));
-let still = mq.matches, movingAnyway = false, G, R = [], cur = Math.max(0, ORDER.indexOf(q.get('chapter'))), run = null, state = 'loading', clock = 0, last = 0, acc = 0, idleX = 14, mood = 'idle', moodLeft = 0, pop = null, banner = 0, close = 1, overAt = 0, raf = 0, dpr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.5), slow = 0, fast = 0;   // ?chapter=mumbai opens on that one
+let still = mq.matches, movingAnyway = false, G, R = [], cur = Math.max(0, ORDER.indexOf(q.get('chapter'))), run = null, state = 'loading', clock = 0, last = 0, acc = 0, idleX = 14, mood = 'idle', moodLeft = 0, pop = null, banner = 0, close = 1, overAt = 0, raf = 0, intro = null, introT = 0, skipped = q.get('intro') === '0', dpr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.5), slow = 0, fast = 0;   // ?chapter=mumbai opens on that one
 const calm = () => still && !movingAnyway, name = i => R[i].name, bestKey = i => 'ghost-dash-' + ORDER[i] + (calm() ? '-steps' : ''), best = i => { try { return +localStorage.getItem(bestKey(i)) || 0; } catch (e) { return 0; } };
 
-boot().catch(broke); function broke(e) { console.error(e); const gl = /webgl/i.test(String(e)); if (gl) { $('start').hidden = true; $('nogl').hidden = false; } else document.querySelectorAll('.chap span').forEach(s => s.textContent = 'Something broke'); window.GhostDash = { error: String(e && e.stack || e) }; }
+boot().catch(broke); function broke(e) { console.error(e); $('intro').hidden = true; $('start').hidden = false; if (intro) intro.end(); intro = null; const gl = /webgl/i.test(String(e)); if (gl) { $('start').hidden = true; $('nogl').hidden = false; } else document.querySelectorAll('.chap span').forEach(s => s.textContent = 'Something broke'); window.GhostDash = { error: String(e && e.stack || e) }; }
 async function boot() {
   const fonts = document.fonts ? Promise.race([Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(w + ' 16px Outfit'))), later(2500)]).catch(() => 0) : 0;
   R = await Promise.all(ORDER.map(k => files[`./levels/${k}.rules.js`]().then(m => m.default))); await fonts;
   document.querySelectorAll('.chapters').forEach(c => c.innerHTML = ORDER.map((k, i) => `<button class="chap" type="button" data-i="${i}"><img src="chapters/${k}.jpg" alt="" width="640" height="360"><b>${R[i].name}</b><span></span></button>`).join('')); tiles(cur);
-  G = createStage(cv, quality); motion(); await later(30); await load(cur); G.show(cur); state = 'ready'; tiles(); fit(); window.GhostDash = api; last = performance.now(); wake();
+  G = createStage(cv, quality); motion(); await later(30); await load(cur); G.show(cur); tiles(); await opening(); window.GhostDash = api;
 }
+/* the opening (intro.js). A tap or a key skips it, and with reduced motion the QuickPad just gives way to the menu */
+let opened = null; async function opening() {
+  if (!still && !skipped) await Promise.race([later(1500 - (performance.now() - (window.introFrom || 0))), new Promise(r => opened = r)]);
+  state = 'ready'; fit(); if (still || skipped) return menuIn();
+  const pad = $('pad'), s = $('intro'), t = $('padtile').getBoundingClientRect(), b = $('padboo').parentElement; $('pad').getAnimations({ subtree: true }).forEach(a => a.pause()); const r = b.getBoundingClientRect(), sheet = $('padboo').getBoundingClientRect();
+  intro = createIntro(G, idleX, [(pad.offsetLeft + pad.offsetWidth / 2) / s.offsetWidth, (pad.offsetTop + pad.offsetHeight / 2) / s.offsetHeight, pad.offsetHeight / s.offsetHeight], new DOMMatrix(getComputedStyle(pad).transform).a, { x: clamp((r.x - t.x) / (t.width - r.width), 0, 1), flip: new DOMMatrix(getComputedStyle(b).transform).a < 0, frame: clamp(Math.round((r.x - sheet.x) / r.width), 0, 5) });
+  introT = 0; state = 'intro'; close = 1; paint(0); $('intro').classList.add('out'); last = performance.now(); if (q.has('introstep')) { let u = 0; window.introSeek = t => { while (u < t) { u += 1 / 60; introT = u; clock += 1 / 60; paint(1 / 60); } }; return new Promise(() => 0); } wake(); await new Promise(r => opened = r);   // introstep: for dev/intro.mjs
+}
+function menuIn() { const played = !!intro; if (intro) intro.end(); intro = null; state = 'ready'; $('intro').hidden = true; $('start').hidden = false; if (played) $('start').classList.add('in', 'wait'); setTimeout(() => $('start').classList.remove('wait'), 350); fit(); last = performance.now(); wake(); if (opened) { opened(); opened = null; } }
+function skip() { if (state === 'intro') menuIn(); else if (state === 'loading' && !$('intro').hidden) { skipped = true; if (opened) opened(); } }
 /* chapters are built the first time they're picked, so the page opens quickly and a phone only holds what gets played */
 const loading = []; function load(i) { return loading[i] = loading[i] || files[`./levels/${ORDER[i]}.js`]().then(async m => { G.prepare(i, m.default, R[i]); await later(20); G.warm(i); }); }
 function tiles(busy = -1) { document.querySelectorAll('.chap').forEach(b => { const i = +b.dataset.i; b.disabled = busy >= 0; b.lastChild.textContent = busy === i ? 'Loading' : `Chapter ${i + 1}` + (best(i) ? `, best ${best(i).toLocaleString('en-US')}` : ''); }); }
 
 /* ---------- a frame ---------- */
 function paint(dt, extra) {
+  if (intro) { const y = 6 + Math.sin(clock * 1.3) * .28, s = intro.at(introT, y); G.frame(null, { t: clock, dt, mood: s.act.mood || 'idle', x: s.x, y, close: 1, act: s.act }); return; }
   const ahead = run && state === 'play' && !run.steps ? acc : 0, x = run ? run.x + (ahead && ahead * run.speed) : idleX, y = run ? run.y + (ahead && ahead * run.vy) : 6 + (calm() ? 0 : Math.sin(clock * 1.3) * .28);
   G.frame(run, { t: calm() ? 1 : clock, dt, mood, x, y, close, still: calm(), blink: run && !run.steps && run.safe > 0 && state === 'play', ...extra });
   const p = $('pop'); if (pop && run) { const [a, b] = G.project(x, y + 1.9, 0), r = box.getBoundingClientRect(), w = p.offsetWidth; p.style.opacity = clamp(pop.left * 3, 0, 1); p.style.transform = `translate(${clamp(a * r.width - w / 2, 8, r.width - w - 8)}px,${Math.max(80, b * r.height - 16)}px)`; } else p.style.opacity = 0;
@@ -31,7 +43,8 @@ function frame(now) {
   if (state === 'play') {
     acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; run.step(1 / 120); if (run.over) break; } events();
     if ((moodLeft -= dt) <= 0 && state === 'play') mood = 'idle'; if (pop && (pop.left -= dt) <= 0) pop = null; if (banner > 0 && (banner -= dt) <= 0) $('banner').style.opacity = 0;
-  } else if (state === 'ready') idleX += dt * .25;
+  } else if (state === 'intro') { introT += dt; if (introT >= LENGTH) menuIn(); }
+  else if (state === 'ready') idleX += dt * .25;
   else if (state === 'over' || state === 'done') { run.x += dt * lerp(.25, run.speed, Math.exp(-2.2 * (clock - overAt))); run.y += (6 + Math.sin(clock * 1.3) * .28 - run.y) * dt * 2.5; if (state === 'over' && clock - overAt > 1.2) finish(); }
   paint(dt); showHud(); wake();
 }
@@ -80,21 +93,22 @@ function share() {
 }
 
 /* ---------- input ---------- */
-const press = () => { if (state === 'play') { if (!run.steps) run.tap(); } else if (state === 'paused') resume(); };
-box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button,a')) return; if (state === 'play' || state === 'paused') { e.preventDefault(); press(); } });
+const press = () => { if (state === 'intro' || state === 'loading') return skip(); if (state === 'play') { if (!run.steps) run.tap(); } else if (state === 'paused') resume(); };
+box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button,a')) return; if (state === 'play' || state === 'paused' || !$('intro').hidden) { e.preventDefault(); press(); } });
 box.addEventListener('contextmenu', e => { if (state === 'play') e.preventDefault(); }); document.addEventListener('touchmove', e => { if (state === 'play' && box.contains(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; const space = e.code === 'Space' || e.key === ' ', on = e.target.closest && e.target.closest('button,a');
+  if (!$('intro').hidden) { if ((space || e.key === 'Enter' || e.key === 'Escape') && !on) { e.preventDefault(); skip(); } return; }
   if (state === 'play' && run.steps) { const d = { ArrowUp: 1, ArrowRight: 0, ArrowDown: -1 }[e.key]; if (d !== undefined) { e.preventDefault(); move(d); } else if (space && !on) { e.preventDefault(); move(1); } return; }
   if ((e.key === 'Escape' || e.key === 'p') && (state === 'play' || state === 'paused')) return state === 'play' ? pause() : resume();
   if ((!space && e.key !== 'ArrowUp') || on) return; e.preventDefault(); if (e.repeat) return; if (state === 'ready') pick(cur); else if ((state === 'done' && !$('end').classList.contains('wait'))) begin(); else press();
 });
 document.querySelectorAll('.chapters').forEach(c => c.addEventListener('click', e => { const b = e.target.closest('.chap'); if (b) pick(+b.dataset.i); })); $('moving').addEventListener('click', () => { movingAnyway = !movingAnyway; $('moving').textContent = movingAnyway ? 'Use the still version' : 'Use the moving version'; $('calm').hidden = movingAnyway; $('how').hidden = !movingAnyway; tiles(); last = performance.now(); paint(0); wake(); });
-$('stop').addEventListener('click', () => state === 'paused' ? resume() : run && run.steps ? menu() : pause()); document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', menu)); $('share').addEventListener('click', share);
+$('stop').addEventListener('click', () => state === 'paused' ? resume() : run && run.steps ? menu() : pause()); document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', menu)); $('share').addEventListener('click', share); $('skip').addEventListener('click', skip);
 [['up', 1], ['straight', 0], ['down', -1]].forEach(([id, d]) => $(id).addEventListener('click', () => move(d)));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else { last = performance.now(); wake(); } }); addEventListener('blur', pause);
 function fit() { if (!G) return; const r = box.getBoundingClientRect(); if (!r.width || !r.height) return; G.resize(Math.round(r.width), Math.round(r.height), dpr); if (state !== 'loading') paint(0); }
-function motion() { still = mq.matches; $('calm').hidden = $('moving').hidden = !still; $('how').hidden = still; if (state === 'play' && still && !run.steps && !movingAnyway) pause(); if (state !== 'loading') paint(0); wake(); }
+function motion() { still = mq.matches; if (still && !$('intro').hidden) skip(); $('calm').hidden = $('moving').hidden = !still; $('how').hidden = still; if (state === 'play' && still && !run.steps && !movingAnyway) pause(); if (state !== 'loading') paint(0); wake(); }
 new ResizeObserver(fit).observe(box); mq.addEventListener('change', motion); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); }); cv.addEventListener('webglcontextrestored', () => location.reload());
 
 /* for the dev/ scripts: peek(seconds, {seed, free, hide, close, mood}) plays this chapter to that moment with Boo on autopilot and draws one frame */

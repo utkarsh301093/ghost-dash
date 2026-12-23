@@ -108,13 +108,25 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
 @media (max-width:680px) and (max-height:680px){#worst,#end h3{display:none}#end .chap img{aspect-ratio:4/1}#end h2{font-size:18px}#end .big{font-size:34px}#end .chap b{font-size:14px}#end .chap span{font-size:12px;padding-bottom:5px}}
 @media (max-height:480px){#worst,#end h3{display:none}#end .chapters{grid-template-columns:repeat(4,1fr)}#end .card{gap:3px;padding:8px 16px}#end .chap img{aspect-ratio:3/1}#end .chap b{font-size:12px;padding:4px 6px 0}#end .chap span{font-size:11px;padding:0 6px 4px}#end .big{font-size:26px}#end .stats{padding:3px 0}#end .txt{padding:2px 6px}}
 @media (prefers-reduced-motion:reduce){#ouch.go,#meter.go,#pop.bad span{animation:none}}
+/* the loading screen. Only transforms and opacity move, so it keeps going while the page is busy */
+#intro{position:absolute;inset:0;display:grid;place-content:center;overflow:hidden;background:#F6F3EC;transition:background-color .7s;cursor:pointer}
+#pad{position:relative;height:min(52vh,440px,88vw);aspect-ratio:360/456;transition:opacity .25s;transform-origin:35.18% 21.05%;transform:translate(14.82%,28.95%) scale(2.6)}@media (max-aspect-ratio:1/1){#pad{transform:translate(14.82%,28.95%) scale(2.1)}}#padface{display:block;width:100%;height:100%}
+#intro.out{background-color:rgba(246,243,236,0)}#intro.out #pad,#intro.out #padsay{opacity:0}
+#padtile{position:absolute;left:6.667%;top:11.842%;width:57.03%;height:18.42%;overflow:hidden}
+#padpace{position:absolute;inset:0;animation:pace 2.6s ease-in-out infinite alternate}@keyframes pace{from{transform:translateX(0)}to{transform:translateX(61.03%)}}
+#padflip{position:absolute;left:0;top:2.4%;width:38.97%;aspect-ratio:1;overflow:hidden;animation:flip 5.2s step-end infinite}@keyframes flip{0%{transform:none}50%{transform:scaleX(-1)}}
+#padboo{position:absolute;left:0;top:0;height:100%;width:600%;image-rendering:pixelated;animation:bob .9s steps(6) infinite}@keyframes bob{to{transform:translateX(-100%)}}
+#padsay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 18px;border-radius:99px;background:var(--card);border:1px solid #EAEAE5;font-size:17px;transition:opacity .3s}
+#skip{position:absolute;right:14px;bottom:12px;padding:8px 18px;border-radius:99px;background:var(--card);border:1px solid #EAEAE5;color:var(--ink);text-decoration:none}
+#start.in .card{animation:cardin .45s var(--ease)}@keyframes cardin{from{opacity:0;transform:translateY(14px)}}
+@media (max-height:480px){#padsay{font-size:14px;padding:3px 14px}}
 </style>
 </head>
 <body>
 <header class="nav"><a class="brand" href="https://utkarshsingh.ai/">Utkarsh Singhai</a><nav class="crumb" aria-label="Breadcrumb"><a href="https://utkarshsingh.ai/lab/">Lab</a><span aria-hidden="true">/</span><span aria-current="page">Ghost Dash</span></nav></header>
 <main>
   <div id="stage">
-    <canvas id="game" role="img" aria-label="Ghost Dash. Boo, a small pixel ghost, floats past meetings, scope creep and Slack pings, and picks up coffee."></canvas>
+    <canvas id="game" role="img" aria-label="Ghost Dash. Boo, a small sheet ghost, floats past meetings, scope creep and Slack pings, and picks up coffee."></canvas>
     <div class="tag" id="pop"></div><div class="tag" id="banner"></div>
     <div id="hud" hidden>
       <div class="chip"><span id="place">San Francisco</span><b id="score" style="font-weight:500">0</b></div>
@@ -122,9 +134,10 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
       <div class="segs"><b><i id="way"></i></b></div>
     </div>
     <div id="ouch" aria-hidden="true"></div>
-    <div class="over side" id="start"><div class="card">
+    <div id="intro"><div id="pad" aria-hidden="true"><canvas id="padface"></canvas><div id="padtile"><div id="padpace"><div id="padflip"><canvas id="padboo"></canvas></div></div></div></div><p id="padsay" role="status">Loading</p><button class="txt" id="skip" type="button">Skip</button></div>
+    <div class="over side" id="start" hidden><div class="card">
       <h1>Ghost Dash</h1>
-      <p>Boo usually lives on my QuickPad. Pick a place and help it float past the meetings, scope creep and Slack pings.</p>
+      <p>Boo got out of my QuickPad. Pick a place and help it float past the meetings, scope creep and Slack pings.</p>
       <div class="chapters"></div>
       <p class="small" id="how">Tap, click or press space to float up. Coffee keeps Boo going.</p>
       <p class="small" id="calm" hidden>Your device asks for less motion, so nothing moves until you make a move with the buttons or arrow keys.</p>
@@ -144,6 +157,6 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
   </div>
   <div id="moves" hidden><button class="pill line" id="up" type="button">Up</button><button class="pill line" id="straight" type="button">Straight</button><button class="pill line" id="down" type="button">Down</button></div>
 </main>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>
