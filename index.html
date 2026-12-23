@@ -91,7 +91,7 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
 .chap{position:relative;display:block;text-align:left;border-radius:14px;overflow:hidden;border:1px solid #EAEAE5;background:var(--card);transition:transform .25s var(--ease),border-color .2s}
 .chap img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--fill)}
 .chap b{display:block;font-weight:500;font-size:16px;line-height:1.2;padding:9px 12px 0}.chap span{display:block;font-size:14px;color:var(--mut);padding:1px 12px 9px}
-.chap:focus-visible{border-radius:14px}.chap[disabled]{cursor:default}
+.chap:focus-visible{border-radius:14px}.chap[disabled]{cursor:default}.chap[disabled] img{opacity:.55}
 @media (hover:hover){.chap:not([disabled]):hover{transform:translateY(-2px);border-color:#C9C9C2}}
 .small{font-size:15px}.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
 #pause button{pointer-events:auto}
@@ -108,14 +108,16 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
 @media (max-width:680px) and (max-height:680px){#worst,#end h3{display:none}#end .chap img{aspect-ratio:4/1}#end h2{font-size:18px}#end .big{font-size:34px}#end .chap b{font-size:14px}#end .chap span{font-size:12px;padding-bottom:5px}}
 @media (max-height:480px){#worst,#end h3{display:none}#end .chapters{grid-template-columns:repeat(4,1fr)}#end .card{gap:3px;padding:8px 16px}#end .chap img{aspect-ratio:3/1}#end .chap b{font-size:12px;padding:4px 6px 0}#end .chap span{font-size:11px;padding:0 6px 4px}#end .big{font-size:26px}#end .stats{padding:3px 0}#end .txt{padding:2px 6px}}
 @media (prefers-reduced-motion:reduce){#ouch.go,#meter.go,#pop.bad span{animation:none}}
-/* the loading screen. Only transforms and opacity move, so it keeps going while the page is busy */
-#intro{position:absolute;inset:0;display:grid;place-content:center;overflow:hidden;background:#F6F3EC;transition:background-color .7s;cursor:pointer}
-#pad{position:relative;height:min(52vh,440px,88vw);aspect-ratio:360/456;transition:opacity .25s;transform-origin:35.18% 21.05%;transform:translate(14.82%,28.95%) scale(2.6)}@media (max-aspect-ratio:1/1){#pad{transform:translate(14.82%,28.95%) scale(2.1)}}#padface{display:block;width:100%;height:100%}
-#intro.out{background-color:rgba(246,243,236,0)}#intro.out #pad,#intro.out #padsay{opacity:0}
-#padtile{position:absolute;left:6.667%;top:11.842%;width:57.03%;height:18.42%;overflow:hidden}
-#padpace{position:absolute;inset:0;animation:pace 2.6s ease-in-out infinite alternate}@keyframes pace{from{transform:translateX(0)}to{transform:translateX(61.03%)}}
-#padflip{position:absolute;left:0;top:2.4%;width:38.97%;aspect-ratio:1;overflow:hidden;animation:flip 5.2s step-end infinite}@keyframes flip{0%{transform:none}50%{transform:scaleX(-1)}}
-#padboo{position:absolute;left:0;top:0;height:100%;width:600%;image-rendering:pixelated;animation:bob .9s steps(6) infinite}@keyframes bob{to{transform:translateX(-100%)}}
+/* the opening (pad.js). Only transforms and opacity move, so it keeps going while the page is busy */
+#intro{position:absolute;inset:0;display:grid;place-content:center;overflow:hidden;background:#F6F3EC;transition:background-color .6s,opacity .35s;cursor:pointer}
+#intro.world{background-color:rgba(246,243,236,0)}#intro.world #padsay{opacity:0}#intro.gone{opacity:0;pointer-events:none}
+#pad{position:relative;height:min(52vh,440px,88vw);aspect-ratio:360/456;transform-origin:35.18% 21.05%;transform:translate(14.82%,28.95%) scale(2.6);will-change:transform}@media (max-aspect-ratio:1/1){#pad{transform:translate(14.82%,28.95%) scale(2.1)}}
+#padface{display:block;width:100%;height:100%}
+#padtile{position:absolute;left:6.667%;top:11.842%;width:57.03%;height:18.42%;overflow:hidden;border-radius:7%/17%;background:#17181D;will-change:transform}
+#padboo{position:absolute;left:0;top:2.4%;width:38.97%;aspect-ratio:1;overflow:hidden;transform-origin:50% 56%;transform:translateX(78%)}
+#padsheet,#flysheet{position:absolute;left:0;top:0;height:100%;width:1000%;image-rendering:pixelated}
+.crack{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#fly{position:absolute;left:0;top:0;opacity:0;pointer-events:none}#fly div{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 3.2% 0)}
 #padsay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 18px;border-radius:99px;background:var(--card);border:1px solid #EAEAE5;font-size:17px;transition:opacity .3s}
 #skip{position:absolute;right:14px;bottom:12px;padding:8px 18px;border-radius:99px;background:var(--card);border:1px solid #EAEAE5;color:var(--ink);text-decoration:none}
 #start.in .card{animation:cardin .45s var(--ease)}@keyframes cardin{from{opacity:0;transform:translateY(14px)}}
@@ -134,7 +136,7 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
       <div class="segs"><b><i id="way"></i></b></div>
     </div>
     <div id="ouch" aria-hidden="true"></div>
-    <div id="intro"><div id="pad" aria-hidden="true"><canvas id="padface"></canvas><div id="padtile"><div id="padpace"><div id="padflip"><canvas id="padboo"></canvas></div></div></div></div><p id="padsay" role="status">Loading</p><button class="txt" id="skip" type="button">Skip</button></div>
+    <div id="intro"><div id="pad" aria-hidden="true"><canvas id="padface"></canvas><div id="padtile"><div id="padboo"><canvas id="padsheet"></canvas></div><canvas class="crack"></canvas><canvas class="crack"></canvas><canvas class="crack"></canvas><canvas class="crack"></canvas></div></div><div id="fly" aria-hidden="true"><div><canvas id="flysheet"></canvas></div></div><p id="padsay" role="status">Loading</p><button class="txt" id="skip" type="button">Skip</button></div>
     <div class="over side" id="start" hidden><div class="card">
       <h1>Ghost Dash</h1>
       <p>Boo got out of my QuickPad. Pick a place and help it float past the meetings, scope creep and Slack pings.</p>

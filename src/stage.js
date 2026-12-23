@@ -7,6 +7,7 @@ import { createKit, shared, geo } from './kit.js';
 import { createBoo } from './boo.js';
 import { FocusEffect } from './focus.js';
 import { lerp } from './sim.js';
+import { menuView } from './pad.js';
 
 const SKY = `varying vec3 vD; uniform vec3 uSun,uSunC,uZen,uHor,uCloudC; uniform float uCloud,uT,uNoSun;
 float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n2(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.; a*=.5; } return s; }
@@ -66,7 +67,7 @@ export function createStage(cv, quality) {
     /* follows height softly, so a tap moves Boo and not the whole picture; the close-up doesn't follow it at all */
     if (still || !dt || Math.abs(x - followX) > 3) followY = y; else followY += (y - followY) * (1 - Math.exp(-3.5 * dt)); followX = x; y = followY;
     const k = THREE.MathUtils.smoothstep(cam.aspect, .55, 1.7), dy = (y - 6) * .3, c = close * close * (3 - 2 * close); eye.set(x + lerp(-10.4, -6.6, k), lerp(8.2, 7.2, k) + dy, lerp(6.9, 15, k)); look.set(x + lerp(6.6, 5.4, k), lerp(6.6, 6, k) + dy * .8, lerp(-1.4, -1.2, k));
-    if (c) { const side = 1.9 * THREE.MathUtils.smoothstep(cam.aspect, 1.75, 2.2); eye2.set(x + lerp(1.2, 2.4, k) + side, 6 + lerp(-.9, .5, k), lerp(10.5, 7.6, k)); look2.set(x + lerp(0, 1.75, k) + side, 6 + lerp(-2.35, 0, k), 0); eye.lerp(eye2, c); look.lerp(look2, c); } cam.fov = lerp(lerp(60, 44, k), lerp(46, 40, k), c);
+    const m = menuView(cam.aspect); if (c) { eye2.set(x + m.eye[0], 6 + m.eye[1], m.eye[2]); look2.set(x + m.look[0], 6 + m.look[1], 0); eye.lerp(eye2, c); look.lerp(look2, c); } cam.fov = lerp(lerp(60, 44, k), m.fov, c);
     if (!still && !c && S.shake > .01) { const n = Math.sin(t * 38) * S.shake; eye.y += n; look.y += n; } cam.position.copy(eye); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); S.yaw = Math.atan2(eye.x - x, eye.z);
   };
   /* one frame. s: the run (or the grid run), view: {t, dt, mood, x, y, blink, still, free} */
