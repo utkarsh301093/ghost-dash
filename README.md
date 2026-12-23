@@ -10,7 +10,11 @@ Boo is the little ghost that lives on the screen of my QuickPad, a small keypad 
 
 Tap, click or press space to float up, and let go to come back down. Coffee keeps Boo going, so grab the cups on the way.
 
-There are five chapters, all places I've spent time in: IIT Bombay, Mumbai, San Francisco, Northwestern, and New Delhi with Gurgaon (where I used to live). You can play them in any order, and each one takes about 40 seconds if you make it to the end.
+If you see a wall with a gold bolt on it, there's an espresso just before it. Grab that and Boo dashes straight through the wall (or you can skip it and squeeze through the gap).
+
+Every chapter also has one stretch that works differently, like the power cut at IIT Bombay, or the balloons in Mumbai that make Boo float up while you push down.
+
+There are five chapters, all places I've spent time in: IIT Bombay, Mumbai, San Francisco, Northwestern, and New Delhi with Gurgaon (where I used to live). You can play them in any order, and each one takes about 55 seconds if you make it to the end.
 
 If your device is set to reduce motion, you get a version where nothing moves until you make a move.
 

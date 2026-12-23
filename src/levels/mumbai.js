@@ -2,6 +2,8 @@
 // Boo flies north to south: the city is on the far side, the sea on the near side.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FLOORH, COLS, colX, line, tideH, KITES } from './mumbai.rules.js';
+import { beach } from '../more/places.js';
+import { filmWall, coconutLook } from '../more/props.js';
 
 const PI = Math.PI, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /* everything small is coloured per vertex, so the whole place uses a handful of materials */
@@ -13,87 +15,11 @@ const LABELS = [['SEA BREEZE', '#f3e6c8', '#8a3b2e'], ['PALM COURT', '#2f5d62', 
 
 export default {
   env: { sun: [-.5, .42, .76], sunColor: '#ffc68c', sunPower: 4.3, zenith: '#34548f', horizon: '#ffc27e', fog: '#b0a5ae', fogDensity: .0034, clouds: .3, cloudColor: '#e6c2b2', skyLight: .66, hemi: ['#9fb0dc', '#6a6470', .75], exposure: 1, saturation: .04, contrast: .13, wind: 1.1, bloom: .6, haze: '#7f8db0', focus: 1.15,
-    weather: [{ count: 200, color: '#dfe6f2', size: .012, velocity: [-4, -17, 1], streak: .55, alpha: .26 }] },
+    weather: [{ count: 200, color: '#dfe6f2', size: .012, velocity: [-4, -17, 1], streak: .55, alpha: .26 }],
+    later: { from: 262, to: 312, sunColor: '#ff9f7a', sunPower: 2.4, zenith: '#1f2358', horizon: '#e0708a', fog: '#6f5a86', fogDensity: .0034, haze: '#6d5f96', clouds: .3, cloudColor: '#c987a0', skyLight: .62, hemi: ['#9a92d8', '#6a5560', .85] } },
   /* Along x: Marine Drive (to 64), the terminus and its track (64 to 130), the square and the Gateway (130 to 196), then open water and the Sea Link */
-  build(kit) {
-    const { THREE, geo, rand, range, pick } = kit, X = tools(kit), { T, merge, box, cyl, ball, P, ST, F, G, LIT, GLASS, STEEL } = X;
-    /* the kit splits still scenery every 40 m. Only the three heavy materials need that: the rest, and everything far away, go in one mesh each */
-    const bigs = new WeakMap(), split = new Set([F, P, ST]), big = g => { let b = bigs.get(g); if (!b) { b = g.clone(); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 61); bigs.set(g, b); } return b; };
-    const add = (g, m, t) => kit.add(split.has(m) ? g : big(g), m, t), put = (fn, t) => kit.put(a => fn((g, m, u) => a(split.has(m) ? g : big(g), m, u)), t), addFar = (g, m, t) => kit.add(big(g), m, t), putFar = (fn, t) => kit.put(a => fn((g, m, u) => a(big(g), m, u)), t);
-    const at = (x, y, z, ry, s) => ({ x, y, z, ry, s }), mesh = (g, m, x, y, z, order = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; o.receiveShadow = true; kit.root.add(o); return o; };
-    const upd = [];
-
-    /* ---------- ground: a strip of promenade by the sea, a wide road, a dark garden, then the city ---------- */
-    const paving = kit.mat('paving', '#8f8c98', { roughness: .6 }), land = kit.mat('asphalt', '#5f606c', { roughness: .6 }), lawn = kit.mat('grass', '#3f5a45');
-    add(geo.floor(124, 7.4), paving, at(2, .12, .6)); add(geo.floor(124, 5), paving, at(2, .14, -25.2)); add(geo.floor(210, 60), land, at(45, .02, -56));
-    for (let x = -60; x < 64; x += 2) add(box(1.96, .3, .34, Math.round(x / 2) % 2 ? '#3f3f4a' : '#c9c1b6', .04), F, at(x + 1, -.14, -3.1));
-    mesh(geo.floor(186, 11.8), wetRoad(kit), 33, 0, -9.2, -1); add(geo.floor(186, 11.8), land, at(33, -.3, -9.2));
-    for (let x = -58; x < 60; x += 6) add(box(2.6, .02, .13, '#c9c6c8'), F, at(x, 0, -9.2));
-    add(geo.floor(122, 8), lawn, at(2, .1, -19)); add(box(124, .3, .3, '#a9a3a0'), F, at(2, 0, -15.1));
-
-    /* ---------- the sea wall, tetrapods and sea ---------- */
-    for (let x = -60; x < 196; x += 4) { add(box(3.97, .95, .8, '#a9a09a', .07), P, at(x + 2, 0, 4.6)); add(box(3.97, .16, 1.02, '#bdb4aa', .05), P, at(x + 2, .9, 4.6)); }
-    add(box(256, 2.6, .5, '#77707a'), P, at(68, -2.5, 4.7)); add(box(.9, 3, 80, '#77707a'), P, at(196, -2.7, -35.3)); add(box(.8, 1.05, 79.6, '#a9a09a'), P, at(195.8, .2, -35.2));
-    const tet = merge([[0, 0, 0], [1.91, 0, 0], [1.91, 2.094, 0], [1.91, 4.188, 0]].map(([a, b]) => { const g = geo.cyl(.42, .3, 1.1, 5); g.applyMatrix4(new THREE.Matrix4().makeRotationY(b).multiply(new THREE.Matrix4().makeRotationX(a))); return [g, '#7f7b84']; })), tets = []; for (let x = -58; x < 62; x += 1.7) for (let j = 0; j < 2; j++) tets.push({ x: x + range(-.4, .4), y: -.4 - j * .4 + range(-.15, .15), z: 6 + j * 1.4 + range(-.3, .3), rx: range(0, 6), ry: range(0, 6), rz: range(0, 6) });
-    kit.scatter(tet, P, tets, { shadow: false });
-    const pools = [[-120, 196, 5, 120], [196, 900, -700, 120], [40, 196, -700, -76]]; mesh(mergeGeometries(pools.map(([x0, x1, z0, z1]) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, -.7, (z0 + z1) / 2))), kit.water({ color: '#33566e', waves: .8 }), 0, 0, 0);
-    mesh(new THREE.PlaneGeometry(256, 6).rotateX(-PI / 2), foamStrip(kit), 68, -.64, 9);
-
-    /* ---------- Marine Drive: five Art Deco blocks with air between them, and the city behind ---------- */
-    const row = [
-      { w: 15, n: 5, col: '#efdcb6', trim: '#fff6e2', acc: '#8a6a52', tower: 'mid', bal: 'ends', name: 0 }, { w: 14, n: 4, col: '#e8b9a4', trim: '#fff0e0', acc: '#7c3f3a', tower: 'left', bal: 'right', name: 4 },
-      { w: 16, n: 5, col: '#f3e9cf', trim: '#ffffff', acc: '#3e7f86', tower: 'mid', bal: 'ends', name: 1 }, { w: 14, n: 4, col: '#b9d3c4', trim: '#fbf4e2', acc: '#2f6660', tower: 'right', bal: 'left', name: 2 }, { w: 15, n: 5, col: '#f0cf95', trim: '#fff5dc', acc: '#7c5a4a', tower: 'left', bal: 'right', name: 5 }];
-    let bx = -33; row.forEach(o => { put(a => deco(a, X, o, 12), at(bx + o.w / 2, .14, -28)); bx += o.w + 4.6; });
-    const fac = kit.paint(512, 512, (g, w, h) => { g.fillStyle = '#d9c3a8'; g.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) { g.fillStyle = '#c4ae98'; g.fillRect(0, j * 64 + 54, w, 10); for (let i = 0; i < 8; i++) { const lit = (i * 7 + j * 13 + i * j) % 9 === 0; g.fillStyle = lit ? '#ffcf7a' : '#7d7c8c'; g.fillRect(i * 64 + 12, j * 64 + 12, 40, 34); } } }, { repeat: [1 / 22, 1 / 26], emissive: .1 }); fac.vertexColors = true; cool(fac);
-    const city = (x, z, w, h, d, c) => { add(box(w, h, d, c), fac, at(x, 0, z)); add(box(w + .5, .7, d + .5, '#c9b6a0'), F, at(x, h, z)); add(box(w * .3, 2.6, d * .35, '#bfae9c'), F, at(x - w * .2, h + .5, z)); };
-    for (let x = -50; x < 150; x += 17 + rand() * 6) city(x, -86 - rand() * 14, 12 + rand() * 5, 20 + rand() * 22, 12, pick(['#e8d3cc', '#d9cfdf', '#f0dcc4', '#cfd4e2']));
-
-    /* ---------- lamps, palms, trees ---------- */
-    const lamp = merge([[geo.cyl(.2, .13, .8, 8), '#2f3a3c'], [geo.cyl(.09, .06, 7.6, 6), '#37474a'], [geo.tube([[0, 7.4, 0], [0, 8.1, .3], [0, 8.2, 1.1]], .045, 5), '#37474a'], [geo.tube([[0, 7.4, 0], [0, 8.1, -.3], [0, 8.2, -1.1]], .045, 5), '#37474a'], [geo.cone(.3, .3, 8), '#37474a', { y: 8.1, z: 1.1 }], [geo.cone(.3, .3, 8), '#37474a', { y: 8.1, z: -1.1 }]]);
-    const bulb = merge([[geo.ball(.23, 1), '#ffd08a', { y: 8.02, z: 1.1 }, 1.9], [geo.ball(.23, 1), '#ffd08a', { y: 8.02, z: -1.1 }, 1.9]]), lamps = []; for (let x = -50; x < 60; x += 18) lamps.push(at(x, .1, -15.8)); for (let x = 136; x < 194; x += 19) lamps.push(at(x, .1, -20)); lamps.forEach(t => { add(lamp, F, t); add(bulb, LIT, t); });
-    const palmT = [0, 1, 2].map(i => palm(kit, X, 7.6 + i * 1.3, i)), pts = [[], [], []]; for (let x = -54; x < 60; x += 9.5) pts[Math.floor(rand() * 3)].push(at(x + range(-1, 1), .1, -19 + range(-2, 2), rand() * 6)); for (const x of [133, 142, 190]) pts[Math.floor(rand() * 3)].push(at(x, .1, -27 - rand() * 3, rand() * 6));
-    palmT.forEach((p, i) => { pts[i].forEach(t => { add(p.trunk, F, t); add(p.fronds, X.frond, t); }); });
-    /* the maidan in front of the terminus: grass and lines of dark trees, low enough to leave the roofline alone */
-    add(geo.floor(72, 26), lawn, at(97, .06, -31)); const crown = kit.foliage([[0, 5, 0, 2.4, .7], [2, 4.6, .6, 1.9, .7], [-2, 4.7, -.4, 2, .7], [.4, 5.9, -.6, 1.8, .7]], { density: 2.6, card: 1.1 }), core = merge([[X.lump(1.9, 1, .25, 1), '#1d2f26', { y: 4.9, sy: .6 }], [X.lump(1.4, 1, .25, 2), '#1d2f26', { x: 1.9, y: 4.6, sy: .6 }], [X.lump(1.5, 1, .25, 3), '#1d2f26', { x: -1.9, y: 4.6, sy: .6 }], [geo.tube([[0, 0, 0], [.1, 2, 0], [.2, 4.6, 0]], .24, 7), '#4a3c36']]), leaf = kit.leafMat('broad', '#41614a');
-    for (let x = 67; x < 130; x += 7.4) for (const z of [-24, -40]) { if (z < -30 && Math.abs(x - 97) < 9) continue; const t = at(x + range(-1.4, 1.4), 0, z + range(-1, 1), rand() * 6, range(.85, 1.1) * (z < -30 ? 1 : .72)); add(crown, leaf, t); add(core, F, t); }
-    for (const [x, z, s] of [[136, -44, 1.1], [190, -52, 1.2], [128, -52, 1.3]]) { const t = at(x, 0, z, x, s); add(crown, leaf, t); add(core, F, t); }
-
-    /* ---------- people: a few, and never in the way ---------- */
-    const M = X.people(), sit = [0, 4, 9, 4].map(i => M.sit[i]), stand = M.stand;
-    for (const x of [-20, 7, 27, 58, 134, 187]) for (let i = 0; i < 2; i++) add(sit[(i + Math.abs(x)) % 4], F, at(x + i * .66, 1.1, 4.86, range(-.25, .25)));
-    for (let i = 0; i < 9; i++) add(pick(stand), F, at(range(-30, 60), .14, range(-24, -26), rand() * 6)); for (let i = 0; i < 6; i++) add(pick(stand), F, at(range(80, 112), .95, range(-8, -11), range(-.8, .8))); for (let i = 0; i < 16; i++) add(pick(stand), F, at(range(146, 190), .1, range(-19, -26), rand() * 6));
-    put(a => stall(a, X, 6, ['#2f6a72', '#e9dcc4'], 'chai'), at(24, .14, -16.4)); add(stand[4], F, at(26, .14, -16, -1.6));
-
-    /* ---------- the station: one track, one platform, one canopy ---------- */
-    add(geo.floor(66, 7.3), kit.mat('asphalt', '#6d6764'), at(97, .06, .55));
-    for (const dz of [-.838, .838]) { add(box(65, .1, .16, '#5d4a40'), F, at(97, .16, dz)); add(box(65, .07, .08, '#c9cdd4'), STEEL, at(97, .25, dz)); } const sleeper = box(.26, .14, 2.7, '#7f7a7a'); for (let x = 65; x < 129; x += .8) add(sleeper, F, at(x, .06, 0));
-    const stoneB = geo.ball(.1, 0), sts = []; for (let i = 0; i < 260; i++) sts.push({ x: range(65, 129), y: .07, z: range(-2.3, 2.4), ry: rand() * 6, rx: rand() * 6, s: range(.7, 1.6), color: pick(['#77706e', '#625d60', '#85807e']) }); kit.scatter(stoneB, F, sts, { shadow: false });
-    for (let x = 64; x < 130; x += 6) { add(box(5.98, .8, 10.6, '#8e8890', .03), P, at(x + 3, .1, -8.5)); add(box(5.98, .1, 10.7, '#a7a0a4', .03), P, at(x + 3, .86, -8.5)); add(box(5.98, .012, .3, '#d9ad45'), F, at(x + 3, .962, -3.6)); }
-    add(box(.5, .9, 2.4, '#4a4652', .05), F, at(130.4, .1, 0)); put(a => canopy(a, X, 27), at(97, .95, -10.6));
-
-    /* ---------- landmarks ---------- */
-    put(a => terminus(a, X, kit), { x: 97, y: 0, z: -50, s: .96 });
-    add(geo.floor(66, 80), paving, at(163, .1, -35.4)); put(a => gateway(a, X, kit), { x: 169, y: .1, z: -33, ry: -.22 }); put(a => palace(a, X, kit), { x: 141, y: .1, z: -66, ry: .12 });
-    far(kit, X, addFar, putFar, fac); clouds(kit);
-
-    /* ---------- what moves, all of it well behind Boo ---------- */
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), eu = new THREE.Euler();
-    const inst = (g, m, n, shadow = true) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; kit.root.add(o); return o; }, set = (o, i, x, y, z, ry = 0, rz = 0, rx = 0, sx = 1, sy = 1, sz = 1) => { m4.compose(v.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), one.set(sx, sy, sz)); o.setMatrixAt(i, m4); };
-    /* the road swings inland behind the platform, past the maidan, and away */
-    const taxi = X.car('#1b1a1d', '#e0a92e', true), car = X.car('#ffffff', '#ffffff', false), laneZ = (x, near) => (near ? -7.2 : -12.4) - 9.5 * ss(50, 70, x) - 34 * ss(112, 146, x), NT = 5, NC = 4, vt = inst(taxi.body, G, NT), vl = inst(taxi.lit, LIT, NT, false), vc = inst(car.body, G, NC), vd = inst(car.lit, LIT, NC, false); ['#8d929c', '#47505f', '#767f8c', '#3e4f66'].forEach((c, i) => vc.setColorAt(i, new THREE.Color(c)));
-    const drive = (o, i, u, near, sp) => ctx => { const L = 206, d = near ? -1 : 1, x = -56 + (((u * L + d * sp * (ctx.still ? 0 : ctx.t)) % L) + L) % L, z = laneZ(x, near), ry = Math.atan2(-(laneZ(x + d, near) - z), d); o.forEach(k => set(k, i, x, 0, z, ry)); };
-    for (let i = 0; i < NT; i++) upd.push(drive([vt, vl], i, i / NT, i % 2 === 0, i % 2 ? 5.2 : 4.1)); for (let i = 0; i < NC; i++) upd.push(drive([vc, vd], i, i / NC + .1, i % 2 === 1, i % 2 ? 4.1 : 5.2)); upd.push(() => [vt, vl, vc, vd].forEach(o => o.instanceMatrix.needsUpdate = true));
-    M.walk.forEach((g, k) => { const o = inst(g, X.walk, 3), s = Array.from({ length: 3 }, (_, i) => ({ x: range(0, 100), z: i < 2 ? range(-23.5, -26) : range(-18, -24), d: rand() < .5 ? 1 : -1, v: range(.9, 1.4), a: i < 2 ? -40 : 140, L: i < 2 ? 100 : 50 })); upd.push(ctx => { s.forEach((p, i) => set(o, i, p.a + (((p.x + p.d * p.v * (ctx.still ? 0 : ctx.t)) % p.L) + p.L) % p.L, .14, p.z, p.d * PI / 2)); o.instanceMatrix.needsUpdate = true; }); });
-    const fm = ferry(X).map(([g, m]) => inst(g, m, 3, false)), ferries = [[222, -34, 1.2], [246, -74, -1.4], [262, -16, 1.8]];
-    upd.push(ctx => { const t = ctx.still ? 0 : ctx.t; fm.forEach(o => { ferries.forEach(([x, z, ry], i) => set(o, i, i ? x + Math.sin(t * .05 + i) * 10 : x, -.7 + Math.sin(t * .9 + i) * .12, z, ry, Math.sin(t * .6 + i) * .02, Math.sin(t * .8 + i) * .03)); o.instanceMatrix.needsUpdate = true; }); });
-    const pg = X.pigeon(), NP = 20, pb = inst(pg.body, F, NP, false), pw = inst(pg.wing, X.F2, NP, false), ps = Array.from({ length: NP }, () => ({ a: rand() * 6.28, r: range(7, 13), y: range(13, 24), v: range(.35, .55), f: range(9, 13) }));
-    upd.push(ctx => { const t = ctx.still ? 3 : ctx.t; ps.forEach((p, i) => { const a = p.a + t * p.v, x = 168 + Math.cos(a) * p.r * 1.6, z = -33 + Math.sin(a) * p.r, y = p.y + Math.sin(t * .7 + p.a * 3) * 1.2; set(pb, i, x, y, z, -a - PI / 2, 0, 0, 1.5, 1.5, 1.5); set(pw, i, x, y, z, -a - PI / 2, 0, 0, 1.5, 1.5 * Math.sin(t * p.f + p.a * 5), 1.5); }); pb.instanceMatrix.needsUpdate = pw.instanceMatrix.needsUpdate = true; });
-
-    let first = true; const quiet = new Set([LIT, GLASS, X.sheet, fac, paving, land, lawn, STEEL]);
-    return ctx => { if (first) { first = false; kit.root.traverse(o => { if (!o.isMesh) return; if (quiet.has(o.material)) o.castShadow = false; if (!o.isInstancedMesh && o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere(); if (!o.isInstancedMesh && o.geometry.boundingSphere.center.z < -44) o.castShadow = false; }); }
-      upd.forEach(f => f(ctx)); if (ctx.still || Math.abs(24 - ctx.x) > 40) return; for (let j = 0; j < 3; j++) { const u = (ctx.t * .4 + j / 3) % 1; ctx.fx.puff(23.5 + u * .5, 1.7 + u * 1.7, -16.3, .16 + u * .4, '#dfe2ec', .25 * (1 - u)); } };
-  },
-  hazards: HAZ(),
+  build(kit) { const a = city(kit), b = beach(kit); return c => { a(c); b(c); }; },
+  hazards: { ...HAZ(), film: filmWall(), coconut: coconutLook() },
   cells: [
     kit => { const X = tools(kit); return kit.group([[X.box(2, 1.7, .4, CREAM, .06), X.F, { y: -.85 }], [X.box(2.04, .22, .5, CORAL, .04), X.F, { y: .75 }], [X.box(2.04, .22, .5, CORAL, .04), X.F, { y: -.95 }], [X.big(10, 1.9, .8, .4), X.sheet, { z: .22 }]]); },
     kit => { const X = tools(kit); return kit.group([[X.box(2, 1.7, 1, GOLD, .05), X.F, { y: -.95 }], [X.box(2.1, .2, 1.1, CORAL, .04), X.F, { y: .75 }], [X.big(14, 1.7, 1.05, .46), X.sheet, { y: -.1, z: .52 }]]); },
@@ -360,4 +286,83 @@ function HAZ() {
         g.w = new THREE.Mesh(p, m); g.w.frustumCulled = false; g.w.castShadow = true; g.add(g.w); return g; },
       update(g, o, ctx) { v(g, o.x, 0, 0); const [NX, NV] = g.n, p = g.w.geometry.attributes.position; let i = 0; for (let j = 0; j <= NV; j++) { const u = 1 - j / NV, a = u * 2.05; for (let k = 0; k <= NX; k++, i++) { const dx = (k / NX - .5) * 9.4, h = tideH(o, dx, ctx.lt) + .12 * Math.sin(dx * 3.1 + ctx.t * 4) * u; p.setXYZ(i, dx, -.3 + (h + .3) * Math.sin(a), 4.3 - 4.1 * Math.pow(u, .8) - (h * .12) * u); } } p.needsUpdate = true; g.w.geometry.computeVertexNormals(); if (ctx.still || Math.abs(o.x - ctx.x) > 40) return; for (let k = 0; k < 26; k++) { const dx = -4.1 + (k * .618 % 1) * 8.2, h = tideH(o, dx, ctx.lt), u = (ctx.t * 1.2 + k * .37) % 1; if (h > 1.8) ctx.fx.puff(o.x + dx, h - .1 + Math.sin(u * PI) * .55 - u * .5, .5 - u * 1.4, .16 + u * .4, '#d3ecf0', .6 * (1 - u)); } } }
   };
+}
+
+function city(kit) {
+    const { THREE, geo, rand, range, pick } = kit, X = tools(kit), { T, merge, box, cyl, ball, P, ST, F, G, LIT, GLASS, STEEL } = X;
+    /* the kit splits still scenery every 40 m. Only the three heavy materials need that: the rest, and everything far away, go in one mesh each */
+    const bigs = new WeakMap(), split = new Set([F, P, ST]), big = g => { let b = bigs.get(g); if (!b) { b = g.clone(); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 61); bigs.set(g, b); } return b; };
+    const add = (g, m, t) => kit.add(split.has(m) ? g : big(g), m, t), put = (fn, t) => kit.put(a => fn((g, m, u) => a(split.has(m) ? g : big(g), m, u)), t), addFar = (g, m, t) => kit.add(big(g), m, t), putFar = (fn, t) => kit.put(a => fn((g, m, u) => a(big(g), m, u)), t);
+    const at = (x, y, z, ry, s) => ({ x, y, z, ry, s }), mesh = (g, m, x, y, z, order = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; o.receiveShadow = true; kit.root.add(o); return o; };
+    const upd = [];
+
+    /* ---------- ground: a strip of promenade by the sea, a wide road, a dark garden, then the city ---------- */
+    const paving = kit.mat('paving', '#8f8c98', { roughness: .6 }), land = kit.mat('asphalt', '#5f606c', { roughness: .6 }), lawn = kit.mat('grass', '#3f5a45');
+    add(geo.floor(124, 7.4), paving, at(2, .12, .6)); add(geo.floor(124, 5), paving, at(2, .14, -25.2)); add(geo.floor(210, 60), land, at(45, .02, -56));
+    for (let x = -60; x < 64; x += 2) add(box(1.96, .3, .34, Math.round(x / 2) % 2 ? '#3f3f4a' : '#c9c1b6', .04), F, at(x + 1, -.14, -3.1));
+    mesh(geo.floor(186, 11.8), wetRoad(kit), 33, 0, -9.2, -1); add(geo.floor(186, 11.8), land, at(33, -.3, -9.2));
+    for (let x = -58; x < 60; x += 6) add(box(2.6, .02, .13, '#c9c6c8'), F, at(x, 0, -9.2));
+    add(geo.floor(122, 8), lawn, at(2, .1, -19)); add(box(124, .3, .3, '#a9a3a0'), F, at(2, 0, -15.1));
+
+    /* ---------- the sea wall, tetrapods and sea ---------- */
+    for (let x = -60; x < 196; x += 4) { add(box(3.97, .95, .8, '#a9a09a', .07), P, at(x + 2, 0, 4.6)); add(box(3.97, .16, 1.02, '#bdb4aa', .05), P, at(x + 2, .9, 4.6)); }
+    add(box(256, 2.6, .5, '#77707a'), P, at(68, -2.5, 4.7)); add(box(.9, 3, 80, '#77707a'), P, at(196, -2.7, -35.3)); add(box(.8, 1.05, 79.6, '#a9a09a'), P, at(195.8, .2, -35.2));
+    const tet = merge([[0, 0, 0], [1.91, 0, 0], [1.91, 2.094, 0], [1.91, 4.188, 0]].map(([a, b]) => { const g = geo.cyl(.42, .3, 1.1, 5); g.applyMatrix4(new THREE.Matrix4().makeRotationY(b).multiply(new THREE.Matrix4().makeRotationX(a))); return [g, '#7f7b84']; })), tets = []; for (let x = -58; x < 62; x += 1.7) for (let j = 0; j < 2; j++) tets.push({ x: x + range(-.4, .4), y: -.4 - j * .4 + range(-.15, .15), z: 6 + j * 1.4 + range(-.3, .3), rx: range(0, 6), ry: range(0, 6), rz: range(0, 6) });
+    kit.scatter(tet, P, tets, { shadow: false });
+    const pools = [[-120, 196, 5, 120], [196, 900, -700, 120], [40, 196, -700, -76]]; mesh(mergeGeometries(pools.map(([x0, x1, z0, z1]) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, -.7, (z0 + z1) / 2))), kit.water({ color: '#33566e', waves: .8 }), 0, 0, 0);
+    mesh(new THREE.PlaneGeometry(256, 6).rotateX(-PI / 2), foamStrip(kit), 68, -.64, 9);
+
+    /* ---------- Marine Drive: five Art Deco blocks with air between them, and the city behind ---------- */
+    const row = [
+      { w: 15, n: 5, col: '#efdcb6', trim: '#fff6e2', acc: '#8a6a52', tower: 'mid', bal: 'ends', name: 0 }, { w: 14, n: 4, col: '#e8b9a4', trim: '#fff0e0', acc: '#7c3f3a', tower: 'left', bal: 'right', name: 4 },
+      { w: 16, n: 5, col: '#f3e9cf', trim: '#ffffff', acc: '#3e7f86', tower: 'mid', bal: 'ends', name: 1 }, { w: 14, n: 4, col: '#b9d3c4', trim: '#fbf4e2', acc: '#2f6660', tower: 'right', bal: 'left', name: 2 }, { w: 15, n: 5, col: '#f0cf95', trim: '#fff5dc', acc: '#7c5a4a', tower: 'left', bal: 'right', name: 5 }];
+    let bx = -33; row.forEach(o => { put(a => deco(a, X, o, 12), at(bx + o.w / 2, .14, -28)); bx += o.w + 4.6; });
+    const fac = kit.paint(512, 512, (g, w, h) => { g.fillStyle = '#d9c3a8'; g.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) { g.fillStyle = '#c4ae98'; g.fillRect(0, j * 64 + 54, w, 10); for (let i = 0; i < 8; i++) { const lit = (i * 7 + j * 13 + i * j) % 9 === 0; g.fillStyle = lit ? '#ffcf7a' : '#7d7c8c'; g.fillRect(i * 64 + 12, j * 64 + 12, 40, 34); } } }, { repeat: [1 / 22, 1 / 26], emissive: .1 }); fac.vertexColors = true; cool(fac);
+    const city = (x, z, w, h, d, c) => { add(box(w, h, d, c), fac, at(x, 0, z)); add(box(w + .5, .7, d + .5, '#c9b6a0'), F, at(x, h, z)); add(box(w * .3, 2.6, d * .35, '#bfae9c'), F, at(x - w * .2, h + .5, z)); };
+    for (let x = -50; x < 150; x += 17 + rand() * 6) city(x, -86 - rand() * 14, 12 + rand() * 5, 20 + rand() * 22, 12, pick(['#e8d3cc', '#d9cfdf', '#f0dcc4', '#cfd4e2']));
+
+    /* ---------- lamps, palms, trees ---------- */
+    const lamp = merge([[geo.cyl(.2, .13, .8, 8), '#2f3a3c'], [geo.cyl(.09, .06, 7.6, 6), '#37474a'], [geo.tube([[0, 7.4, 0], [0, 8.1, .3], [0, 8.2, 1.1]], .045, 5), '#37474a'], [geo.tube([[0, 7.4, 0], [0, 8.1, -.3], [0, 8.2, -1.1]], .045, 5), '#37474a'], [geo.cone(.3, .3, 8), '#37474a', { y: 8.1, z: 1.1 }], [geo.cone(.3, .3, 8), '#37474a', { y: 8.1, z: -1.1 }]]);
+    const bulb = merge([[geo.ball(.23, 1), '#ffd08a', { y: 8.02, z: 1.1 }, 1.9], [geo.ball(.23, 1), '#ffd08a', { y: 8.02, z: -1.1 }, 1.9]]), lamps = []; for (let x = -50; x < 60; x += 18) lamps.push(at(x, .1, -15.8)); for (let x = 136; x < 194; x += 19) lamps.push(at(x, .1, -20)); lamps.forEach(t => { add(lamp, F, t); add(bulb, LIT, t); });
+    const palmT = [0, 1, 2].map(i => palm(kit, X, 7.6 + i * 1.3, i)), pts = [[], [], []]; for (let x = -54; x < 60; x += 9.5) pts[Math.floor(rand() * 3)].push(at(x + range(-1, 1), .1, -19 + range(-2, 2), rand() * 6)); for (const x of [133, 142, 190]) pts[Math.floor(rand() * 3)].push(at(x, .1, -27 - rand() * 3, rand() * 6));
+    palmT.forEach((p, i) => { pts[i].forEach(t => { add(p.trunk, F, t); add(p.fronds, X.frond, t); }); });
+    /* the maidan in front of the terminus: grass and lines of dark trees, low enough to leave the roofline alone */
+    add(geo.floor(72, 26), lawn, at(97, .06, -31)); const crown = kit.foliage([[0, 5, 0, 2.4, .7], [2, 4.6, .6, 1.9, .7], [-2, 4.7, -.4, 2, .7], [.4, 5.9, -.6, 1.8, .7]], { density: 2.6, card: 1.1 }), core = merge([[X.lump(1.9, 1, .25, 1), '#1d2f26', { y: 4.9, sy: .6 }], [X.lump(1.4, 1, .25, 2), '#1d2f26', { x: 1.9, y: 4.6, sy: .6 }], [X.lump(1.5, 1, .25, 3), '#1d2f26', { x: -1.9, y: 4.6, sy: .6 }], [geo.tube([[0, 0, 0], [.1, 2, 0], [.2, 4.6, 0]], .24, 7), '#4a3c36']]), leaf = kit.leafMat('broad', '#41614a');
+    for (let x = 67; x < 130; x += 7.4) for (const z of [-24, -40]) { if (z < -30 && Math.abs(x - 97) < 9) continue; const t = at(x + range(-1.4, 1.4), 0, z + range(-1, 1), rand() * 6, range(.85, 1.1) * (z < -30 ? 1 : .72)); add(crown, leaf, t); add(core, F, t); }
+    for (const [x, z, s] of [[136, -44, 1.1], [190, -52, 1.2], [128, -52, 1.3]]) { const t = at(x, 0, z, x, s); add(crown, leaf, t); add(core, F, t); }
+
+    /* ---------- people: a few, and never in the way ---------- */
+    const M = X.people(), sit = [0, 4, 9, 4].map(i => M.sit[i]), stand = M.stand;
+    for (const x of [-20, 7, 27, 58, 134, 187]) for (let i = 0; i < 2; i++) add(sit[(i + Math.abs(x)) % 4], F, at(x + i * .66, 1.1, 4.86, range(-.25, .25)));
+    for (let i = 0; i < 9; i++) add(pick(stand), F, at(range(-30, 60), .14, range(-24, -26), rand() * 6)); for (let i = 0; i < 6; i++) add(pick(stand), F, at(range(80, 112), .95, range(-8, -11), range(-.8, .8))); for (let i = 0; i < 16; i++) add(pick(stand), F, at(range(146, 190), .1, range(-19, -26), rand() * 6));
+    put(a => stall(a, X, 6, ['#2f6a72', '#e9dcc4'], 'chai'), at(24, .14, -16.4)); add(stand[4], F, at(26, .14, -16, -1.6));
+
+    /* ---------- the station: one track, one platform, one canopy ---------- */
+    add(geo.floor(66, 7.3), kit.mat('asphalt', '#6d6764'), at(97, .06, .55));
+    for (const dz of [-.838, .838]) { add(box(65, .1, .16, '#5d4a40'), F, at(97, .16, dz)); add(box(65, .07, .08, '#c9cdd4'), STEEL, at(97, .25, dz)); } const sleeper = box(.26, .14, 2.7, '#7f7a7a'); for (let x = 65; x < 129; x += .8) add(sleeper, F, at(x, .06, 0));
+    const stoneB = geo.ball(.1, 0), sts = []; for (let i = 0; i < 260; i++) sts.push({ x: range(65, 129), y: .07, z: range(-2.3, 2.4), ry: rand() * 6, rx: rand() * 6, s: range(.7, 1.6), color: pick(['#77706e', '#625d60', '#85807e']) }); kit.scatter(stoneB, F, sts, { shadow: false });
+    for (let x = 64; x < 130; x += 6) { add(box(5.98, .8, 10.6, '#8e8890', .03), P, at(x + 3, .1, -8.5)); add(box(5.98, .1, 10.7, '#a7a0a4', .03), P, at(x + 3, .86, -8.5)); add(box(5.98, .012, .3, '#d9ad45'), F, at(x + 3, .962, -3.6)); }
+    add(box(.5, .9, 2.4, '#4a4652', .05), F, at(130.4, .1, 0)); put(a => canopy(a, X, 27), at(97, .95, -10.6));
+
+    /* ---------- landmarks ---------- */
+    put(a => terminus(a, X, kit), { x: 97, y: 0, z: -50, s: .96 });
+    add(geo.floor(66, 80), paving, at(163, .1, -35.4)); put(a => gateway(a, X, kit), { x: 169, y: .1, z: -33, ry: -.22 }); put(a => palace(a, X, kit), { x: 141, y: .1, z: -66, ry: .12 });
+    far(kit, X, addFar, putFar, fac); clouds(kit);
+
+    /* ---------- what moves, all of it well behind Boo ---------- */
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), eu = new THREE.Euler();
+    const inst = (g, m, n, shadow = true) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; kit.root.add(o); return o; }, set = (o, i, x, y, z, ry = 0, rz = 0, rx = 0, sx = 1, sy = 1, sz = 1) => { m4.compose(v.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), one.set(sx, sy, sz)); o.setMatrixAt(i, m4); };
+    /* the road swings inland behind the platform, past the maidan, and away */
+    const taxi = X.car('#1b1a1d', '#e0a92e', true), car = X.car('#ffffff', '#ffffff', false), laneZ = (x, near) => (near ? -7.2 : -12.4) - 9.5 * ss(50, 70, x) - 34 * ss(112, 146, x), NT = 5, NC = 4, vt = inst(taxi.body, G, NT), vl = inst(taxi.lit, LIT, NT, false), vc = inst(car.body, G, NC), vd = inst(car.lit, LIT, NC, false); ['#8d929c', '#47505f', '#767f8c', '#3e4f66'].forEach((c, i) => vc.setColorAt(i, new THREE.Color(c)));
+    const drive = (o, i, u, near, sp) => ctx => { const L = 206, d = near ? -1 : 1, x = -56 + (((u * L + d * sp * (ctx.still ? 0 : ctx.t)) % L) + L) % L, z = laneZ(x, near), ry = Math.atan2(-(laneZ(x + d, near) - z), d); o.forEach(k => set(k, i, x, 0, z, ry)); };
+    for (let i = 0; i < NT; i++) upd.push(drive([vt, vl], i, i / NT, i % 2 === 0, i % 2 ? 5.2 : 4.1)); for (let i = 0; i < NC; i++) upd.push(drive([vc, vd], i, i / NC + .1, i % 2 === 1, i % 2 ? 4.1 : 5.2)); upd.push(() => [vt, vl, vc, vd].forEach(o => o.instanceMatrix.needsUpdate = true));
+    M.walk.forEach((g, k) => { const o = inst(g, X.walk, 3), s = Array.from({ length: 3 }, (_, i) => ({ x: range(0, 100), z: i < 2 ? range(-23.5, -26) : range(-18, -24), d: rand() < .5 ? 1 : -1, v: range(.9, 1.4), a: i < 2 ? -40 : 140, L: i < 2 ? 100 : 50 })); upd.push(ctx => { s.forEach((p, i) => set(o, i, p.a + (((p.x + p.d * p.v * (ctx.still ? 0 : ctx.t)) % p.L) + p.L) % p.L, .14, p.z, p.d * PI / 2)); o.instanceMatrix.needsUpdate = true; }); });
+    const fm = ferry(X).map(([g, m]) => inst(g, m, 3, false)), ferries = [[222, -34, 1.2], [246, -74, -1.4], [262, -16, 1.8]];
+    upd.push(ctx => { const t = ctx.still ? 0 : ctx.t; fm.forEach(o => { ferries.forEach(([x, z, ry], i) => set(o, i, i ? x + Math.sin(t * .05 + i) * 10 : x, -.7 + Math.sin(t * .9 + i) * .12, z, ry, Math.sin(t * .6 + i) * .02, Math.sin(t * .8 + i) * .03)); o.instanceMatrix.needsUpdate = true; }); });
+    const pg = X.pigeon(), NP = 20, pb = inst(pg.body, F, NP, false), pw = inst(pg.wing, X.F2, NP, false), ps = Array.from({ length: NP }, () => ({ a: rand() * 6.28, r: range(7, 13), y: range(13, 24), v: range(.35, .55), f: range(9, 13) }));
+    upd.push(ctx => { const t = ctx.still ? 3 : ctx.t; ps.forEach((p, i) => { const a = p.a + t * p.v, x = 168 + Math.cos(a) * p.r * 1.6, z = -33 + Math.sin(a) * p.r, y = p.y + Math.sin(t * .7 + p.a * 3) * 1.2; set(pb, i, x, y, z, -a - PI / 2, 0, 0, 1.5, 1.5, 1.5); set(pw, i, x, y, z, -a - PI / 2, 0, 0, 1.5, 1.5 * Math.sin(t * p.f + p.a * 5), 1.5); }); pb.instanceMatrix.needsUpdate = pw.instanceMatrix.needsUpdate = true; });
+
+    let first = true; const quiet = new Set([LIT, GLASS, X.sheet, fac, paving, land, lawn, STEEL]);
+    return ctx => { if (first) { first = false; kit.root.traverse(o => { if (!o.isMesh) return; if (quiet.has(o.material)) o.castShadow = false; if (!o.isInstancedMesh && o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere(); if (!o.isInstancedMesh && o.geometry.boundingSphere.center.z < -44) o.castShadow = false; }); }
+      upd.forEach(f => f(ctx)); if (ctx.still || Math.abs(24 - ctx.x) > 40) return; for (let j = 0; j < 3; j++) { const u = (ctx.t * .4 + j / 3) % 1; ctx.fx.puff(23.5 + u * .5, 1.7 + u * 1.7, -16.3, .16 + u * .4, '#dfe2ec', .25 * (1 - u)); } };
 }

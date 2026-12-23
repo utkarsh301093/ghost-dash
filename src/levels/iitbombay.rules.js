@@ -1,5 +1,6 @@
-// IIT Bombay. Down the rain-tree avenue, past the Main Building, through the Infinite Corridor, then out over Powai Lake.
+// IIT Bombay. Down the rain-tree avenue, past the Main Building, through the Infinite Corridor, out over Powai Lake, and back on land after dark for the hostels and the festival.
 import { TUNING as T } from '../sim.js';
+import { wall, fan, mix, metres as road } from '../more/rules.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 /* a safe line made of points [dx, y], read at the place Boo should be at this moment, a touch ahead */
 const line = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x < pts[i][0]) { const a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * ease((x - a[0]) / (b[0] - a[0])); } return pts[pts.length - 1][1]; };
@@ -9,18 +10,22 @@ export const BOOKS = Array.from({ length: 26 }, (_, i) => [.38, .56, .3, .46, .6
 const pile = h => { let y = 0; for (const b of BOOKS) { if (y + b > h) break; y += b; } return y; };
 
 /* where the lake begins. The 3D world uses the same number. Crocodiles stay past it */
-export const SHORE = 112;
+export const SHORE = 112, LAND = 272;   // the lake runs from SHORE to LAND
 /* metres along the road at p (0-1) through the chapter */
-const metres = p => (T.speedStart * p + (T.speedEnd - T.speedStart) * p * p / 2) * T.chapterSeconds;
+const metres = p => road(T, p);
 
 export default { key: 'iitbombay', name: 'IIT Bombay', at: 'at', cells: ['Quizzes', 'Homework', 'Slack pings'],
   /* the first three teach one thing each: rise over it, go through it, wait for it. Then two at a time, then the lake */
-  plan({ p, last, n }) {
-    const x = metres(p); if (n < 5) return ['stack', 'quiz', 'monkey', 'ping', 'exam'][n];
-    if (last === 'exam' && x < SHORE - 6) return 'corridor';
-    return x < SHORE + 5 ? (last === 'quiz' ? 'ping' : 'quiz') : last === 'croc' ? ['quiz', 'stack', 'ping'][(n >> 1) % 3] : 'croc';
+  zones: [{ kind: 'dark', from: .8, to: .94, name: 'Power cut', say: 'You only see what’s near Boo' }],
+  plan({ rand, p, last, n, zone }) {
+    const x = metres(p); if (n < 6) return ['stack', 'quiz', 'monkey', 'deadline', 'ping', 'exam'][n];
+    if (last === 'exam' && x < SHORE - 10) return 'corridor';
+    if (x < SHORE + 5) return last === 'quiz' ? 'ping' : 'quiz';
+    if (x > LAND - 4) { if (p > .945 && last !== 'deadline' && last !== 'fan') return 'deadline'; return zone === 'dark' ? mix(rand, last, ['fan', 'quiz', 'ping', 'fan']) : mix(rand, last, ['fan', 'stack', 'monkey']); }
+    return last === 'croc' ? ['quiz', 'deadline', 'stack', 'ping', 'exam'][(n >> 1) % 5] : x < LAND - 12 ? 'croc' : 'ping';
   },
   hazards: {
+    deadline: wall('Deadlines'), fan: fan('Hostel fans'),
     /* a big blackboard drops down, turns round and says QUIZ. Another comes up to meet it */
     quiz: { name: 'Quizzes', make: ({ rand, gap, lastY, p }) => ({ w: 2.6, gap: gap + (p < .25 ? .5 : -.45), y: p < .25 ? 5.6 + rand() * .8 : step(rand, lastY, 2.6, 3.4, 8.8), rest: p < .25 ? 1.05 : .85 }),
       pose: (o, t) => { const k = ease((t - o.at + 3.1) / 1), g = o.gap / 2 + (1 - k) * 3.4; o.lo = o.y - g; o.hi = o.y + g; o.k = k; },
@@ -42,7 +47,7 @@ export default { key: 'iitbombay', name: 'IIT Bombay', at: 'at', cells: ['Quizze
       pose: (o, t) => { o.y = line(o.pts, (t - o.at) * o.v + .9); o.g = o.pts.map((_, i) => o.gap / 2 + 2.6 * (1 - ease((t - o.at + 3.9 - i * .28) / .7))); },
       shapes: o => o.pts.flatMap((q, i) => [['b', o.x + q[0] - .5, -5, o.x + q[0] + .5, q[1] - o.g[i]], ['b', o.x + q[0] - .5, q[1] + o.g[i], o.x + q[0] + .5, 20]]) },
     /* bubbles and a ripple, then up it comes. The last time there are two, one after the other */
-    croc: { name: 'Crocodiles', make: ({ rand, speed, p }) => { const two = p > .84, a = 3.4 + rand() * 1.6, c = two ? [[-2.5, a], [2.5, 6.6]] : [[0, a + 1.2]]; return { w: two ? 7.4 : 3, v: speed, c, pts: c.map(q => [q[0], q[1] + 1.6]), y: c[0][1] + 1.6, rest: two ? .82 : .9 }; },
+    croc: { name: 'Crocodiles', make: ({ rand, speed, p }) => { const two = p > .6, a = 3.4 + rand() * 1.6, c = two ? [[-2.5, a], [2.5, 6.6]] : [[0, a + 1.2]]; return { w: two ? 7.4 : 3, v: speed, c, pts: c.map(q => [q[0], q[1] + 1.6]), y: c[0][1] + 1.6, rest: two ? .82 : .9 }; },
       pose: (o, t) => { o.y = line(o.pts, (t - o.at) * o.v + 1.6); o.up = o.c.map(q => { const s = t - o.at - q[0] / o.v, peek = ease((s + 2.6) / .6) * .16, up = s < .35 ? peek + (1 - peek) * ease((s + 1.8) / .6) : 1 - ease((s - .35) / .8); return { s, k: up, y: -2.2 + (q[1] + 2.2) * up }; }); },
       shapes: o => o.up.flatMap((u, i) => u.y < -.3 ? [] : [['c', o.x + o.c[i][0], u.y - .75, .7], ['b', o.x + o.c[i][0] - .75, -6, o.x + o.c[i][0] + .75, u.y - 1.4]]) },
     /* a pile of books that keeps growing, and more books coming down from above. The first pile is low and has nothing above it */

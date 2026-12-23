@@ -84,6 +84,7 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
 #veil{position:absolute;inset:0;background:#EEF1F3;opacity:0;pointer-events:none}
 .tag{position:absolute;left:0;top:0;padding:5px 13px;border-radius:99px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0}
 #banner{left:50%;top:92px;font-size:clamp(22px,3vw,34px);font-weight:300;padding:8px 26px;letter-spacing:-.02em;transform:translateX(-50%);transition:opacity .4s}
+#banner:has(b){padding:9px 24px 11px;border-radius:18px;text-align:center;width:max-content;max-width:calc(100% - 24px);white-space:normal}#banner b{display:block;font-weight:500;font-size:clamp(22px,3vw,30px);line-height:1.2}#banner i{display:block;font-style:normal;font-weight:400;font-size:17px;line-height:1.3;letter-spacing:0}
 .over{background:rgba(250,250,248,.12)}
 .right{display:flex;gap:8px}#stop{pointer-events:auto;padding:0 13px}
 .side{justify-content:flex-end;padding:20px 4vw 20px 20px}.side .card{margin:auto 0;max-width:440px}
@@ -102,7 +103,7 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
 @media (max-height:480px){.side{padding:8px}.side .card{max-width:540px}.chapters{grid-template-columns:repeat(5,1fr);gap:6px}.chapters .chap:last-child:nth-child(odd){grid-column:auto}.chapters .chap:last-child:nth-child(odd) img{aspect-ratio:16/9}.chap b{font-size:13px;padding:5px 7px 0}.chap span{font-size:11px;padding:0 7px 5px}.small{font-size:13px}}
 #ouch{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 6px rgba(229,72,77,.6)}#ouch.go{animation:ouch .7s ease-out}@keyframes ouch{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 #meter.go{animation:meter .9s ease-out}@keyframes meter{0%,60%{background:#E5484D;color:#fff}}
-#meter.go span{animation:meter .9s ease-out}#pop.bad{width:max-content;max-width:calc(100% - 16px);background:none;border:0;padding:0;box-shadow:none}#pop i{font-style:normal}#pop.bad span{display:block;width:max-content;max-width:100%;margin:auto;text-align:center;background:#E5484D;color:#fff;border-radius:14px;padding:8px 16px 9px;box-shadow:0 6px 20px rgba(120,20,25,.28);animation:pop .28s var(--ease)}#pop.bad b{display:block;font-weight:600;font-size:21px;line-height:1.2}#pop.bad i{display:block;font-size:15px;line-height:1.25}@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.07)}}
+#pop.tag{font-size:19px;padding:6px 16px 7px}#meter.go span{animation:meter .9s ease-out}#pop.bad{width:max-content;max-width:calc(100% - 16px);background:none;border:0;padding:0;box-shadow:none}#pop i{font-style:normal}#pop.bad span{display:block;width:max-content;max-width:100%;margin:auto;text-align:center;background:#E5484D;color:#fff;border-radius:14px;padding:8px 16px 9px;box-shadow:0 6px 20px rgba(120,20,25,.28);animation:pop .28s var(--ease)}#pop.bad b{display:block;font-weight:600;font-size:21px;line-height:1.2}#pop.bad i{display:block;font-size:15px;line-height:1.25}@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.07)}}
 #end h3{margin:2px 0 0;font-weight:500;font-size:16px}#end .card{gap:10px}
 #end .chapters{grid-template-columns:repeat(5,1fr);gap:8px}#end .chap:last-child{grid-column:auto}#end .chap:last-child img{aspect-ratio:16/9}#end .chap b{font-size:13px;padding:7px 8px 0}#end .chap span{font-size:12px;line-height:1.25;padding:2px 8px 8px}#end .side .card,#end .card{max-width:600px}
 @media (max-width:680px){#end .chapters{grid-template-columns:1fr 1fr}#end .chap img{aspect-ratio:3/1}#end .chap:last-child{grid-column:1/-1}#end .chap:last-child img{aspect-ratio:6/1}#end .chap b{font-size:15px}#end .chap span{font-size:13px}#end h2{font-size:20px}#end .card{gap:7px}}
@@ -142,7 +143,7 @@ main{flex:1;min-height:0;width:100%;max-width:none;margin-inline:auto;padding:0 
       <h1>Ghost Dash</h1>
       <p>Boo got out of my QuickPad. Pick a place and help it float past the meetings, scope creep and Slack pings.</p>
       <div class="chapters"></div>
-      <p class="small" id="how">Tap, click or press space to float up. Coffee keeps Boo going.</p>
+      <p class="small" id="how">Tap, click or press space to float up. Coffee keeps Boo going. An espresso makes it dash through walls.</p>
       <p class="small" id="calm" hidden>Your device asks for less motion, so nothing moves until you make a move with the buttons or arrow keys.</p>
       <button class="txt" id="moving" type="button" hidden>Use the moving version</button>
     </div></div>

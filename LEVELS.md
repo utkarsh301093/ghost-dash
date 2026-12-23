@@ -1,6 +1,6 @@
 # Building a Ghost Dash level
 
-Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. The game is five separate chapters that can be played in any order, 40 seconds each. No chapter is "the last one", so none has a grand ending. To add a place, add its key to `src/levels/order.js` and make two files:
+Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. The game is five separate chapters that can be played in any order, 55 seconds each. No chapter is "the last one", so none has a grand ending. To add a place, add its key to `src/levels/order.js` and make two files:
 
 - `src/levels/<key>.rules.js`: pure logic, runs in Node, no three.js and no DOM.
 - `src/levels/<key>.js`: the 3D world and the 3D obstacles.
@@ -19,7 +19,7 @@ Player feedback on the first 3D version: "the elements are a little too much... 
 Player feedback: "the challenges and what the problems are, like scope and exam, all of those are not very obvious". One idea per obstacle, told by its shape and movement and readable from 15 m on a phone; at most one short label in big plain letters; coral red (#E5484D) on the edges facing the gap and nowhere else. The hazard `name` is shown when Boo bumps it, so it should match the label.
 
 ## The world
-Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels about 264 m in the 40 seconds (5.4 m/s rising to 7.8). Build from **x = -40 to x = 390** so the road ahead never runs out; spread the landmarks people will recognise evenly from x = 0 to x = 220, one clear one at a time.
+Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels about 368 m in the 55 seconds (5.4 m/s rising to 8). Build from **x = -40 to x = 470** so the road ahead never runs out; spread the landmarks people will recognise evenly from x = 0 to x = 220, one clear one at a time.
 
 - **Corridor:** keep |z| < 2.6 clear of scenery between y = 0 and 13 (obstacles live there). Ground at y = 0.
 - **The camera** is on the +z side, looking toward -z and forward. On wide screens it sits at about (x-6.6, 7.2, 15); on phones at (x-10.4, 8.2, 6.9) looking down the road. So the **far side (z from -4 to -400) is the stage**: near row, middle distance, backdrop, horizon. The **near side (z > 3)**: keep things under about 1.2 m tall for z between 3 and 22 near the path so nothing blocks the view of Boo (thin posts are fine if rare). Taller things at z > 24 are visible ahead on the right and should exist, or phones look at an empty field.
@@ -69,5 +69,13 @@ The dev server is already running. Don't start or stop it.
 - `node dev/shot.mjs <key> 2,6,10,14,18,22,26,29` and the same with `--phone`. Open the pictures in `shots/` and look hard at them.
 - `node dev/shot.mjs <key> 8 --free "40,5,12:44,4,-10:45" --tag close --hide` to inspect something up close.
 - `node dev/shot.mjs <key> --play` for the frame rate, with a bot playing.
-- `node dev/fair.mjs <key>` must print `ok`: no dead ends, the careful bot under 1 bump, "first try" lasting at least 20 s and finishing 10-25%, "decent" finishing 70-93%.
+- `node dev/fair.mjs <key>` must print `ok`: no dead ends, the careful bot under 2 bumps, "first try" lasting at least 20 s and finishing 5-25%, "decent" finishing 60-93%.
 Look, criticise as if you were the person who rejected the last one, fix, look again. Expect at least five rounds. Both picture shapes matter equally.
+
+## Dashes, special stretches and changing light
+
+- **Dash.** A wall with a gold bolt (`wall()` in `src/more/rules.js`) puts an espresso in front of itself. Taking it makes the whole chapter run faster for `dashSeconds`, and Boo smashes through whatever it touches. The slot in the wall must still be passable without it, because `dev/fair.mjs` searches with dashes off. Gold bolts mean "a dash breaks this" and nothing else.
+- **Special stretches.** `zones: [{ kind, from, to, name, say }]` in the rules file, `from` and `to` being 0-1 through the chapter. Kinds: `flip` (Boo floats up, a tap pushes down), `light` (slow fall, gentle taps), `fast`, `dark` and `fog` (you only see what's near Boo). One per chapter is plenty. `plan()` is told the current kind as `zone`. The game leaves a clear moment on both sides and shows the name and the line.
+- **Changing light.** `env.later: { from, to, ...the same settings as env }` fades to a second look between those two x positions, with its own `weather`.
+- **Shared pieces.** `src/more/rules.js` has obstacles several chapters can use, `src/more/props.js` their looks, `src/more/places.js` the last stretch of each chapter, `src/more/parts.js` the shape helpers.
+- `node dev/tour.mjs [key]` lists which obstacle comes where. `node dev/fps.mjs` measures the frame rate in the last stretch of every chapter (run it alone).

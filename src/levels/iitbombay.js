@@ -1,6 +1,8 @@
 // IIT Bombay: the campus in Powai just after the rains, early morning. The rules are in iitbombay.rules.js.
 import { Matrix4 } from 'three';
 import { BOOKS, SHORE } from './iitbombay.rules.js';
+import { hostels } from '../more/places.js';
+import { deadlineWall, fanLook } from '../more/props.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(hash(i, j), hash(i + 1, j), f), lerp(hash(i, j + 1), hash(i + 1, j + 1), f), g); };
@@ -292,6 +294,7 @@ const cells = [
 
 export default {
   env: { sun: [-.42, .46, .72], sunColor: '#ffdba4', sunPower: 3.3, zenith: '#2f7fcc', horizon: '#d9dfc9', fog: '#b4c4a8', fogDensity: .0016, clouds: .3, cloudColor: '#fff0dc', skyLight: .7, hemi: ['#cfe2ea', '#5f6b38', .5], haze: '#8fa886', exposure: .96, saturation: .16, contrast: .14, wind: .8, bloom: .6,
-    weather: [{ count: 90, color: '#fff0b8', size: .02, velocity: [.2, .12, .1], flutter: .6, alpha: .6 }] },
-  build: world, hazards: hz, cells
+    weather: [{ count: 90, color: '#fff0b8', size: .02, velocity: [.2, .12, .1], flutter: .6, alpha: .6 }],
+    later: { from: 246, to: 296, sunColor: '#8f9be0', sunPower: 1.5, zenith: '#141a48', horizon: '#c0708a', fog: '#4a3f6a', fogDensity: .004, haze: '#4d4a78', clouds: .4, cloudColor: '#a86f92', skyLight: .55, hemi: ['#7f86c8', '#4a3f4a', .8] } },
+  build: kit => { const a = world(kit), b = hostels(kit); return c => { a(c); b(c); }; }, hazards: { ...hz, deadline: deadlineWall(), fan: fanLook() }, cells
 };

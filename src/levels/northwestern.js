@@ -1,5 +1,7 @@
 // Northwestern in late October: the lakefill, the Global Hub, the Arch and University Hall, Deering Library, Ryan Field. See LEVELS.md.
 import { SKEIN, POSTS, BINDER } from './northwestern.rules.js';
+import { evanston } from '../more/places.js';
+import { iceWall, snowballLook } from '../more/props.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 /* reads a table [[key, value], ...] with straight lines between */
 const read = (T, k) => { if (k <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (k <= T[i][0]) return mix(T[i - 1][1], T[i][1], (k - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
@@ -203,7 +205,7 @@ function build(kit) {
   const pave = (x, z, w, d, ry = 0, y = .035) => add(T(geo.floor(w, d), '#cfc5ae'), M.paving, { x, y, z, ry }); pave(131.5, -16.5, 6, 26, -.45, .04); pave(180, -30, 7, 24, -.14, .045); pave(180, -7, 160, 3, 0, .05); pave(226, -20, 44, 26, 0, .055);
   /* trees: a few big ones between the landmarks, soft masses behind */
   for (const [k, x, z, s] of [['elm', 114, -30, 1.25], ['maple', 119, -40, 1.2], ['oak', 152, -21, 1.15], ['elm', 156.5, -33, 1.35], ['oak', 148, -58, 1.3], ['elm', 209, -34, 1.4], ['maple', 213, -47, 1.3], ['oak', 206, -22, 1.05], ['elm', 60, -46, 1.1]]) H.tree(k, x, z, s, pick(FALL));
-  for (let i = 0; i < 44; i++) { const x = 58 + i * 7 + range(-2, 2); H.farTree(x, -86 - (i % 3) * 9 + range(-3, 3), range(1.5, 2.1), pick(FALL)); } for (let i = 0; i < 26; i++) H.farTree(-30 + i * 14 + range(-4, 4), 30 + (i % 3) * 10 + range(-3, 3), range(1.2, 1.7), pick(FALL)); for (let i = 0; i < 9; i++) H.farTree(316 + i % 3 * 9, -76 + i * 12 + (i > 5 ? 20 : 0), 1.8, pick(FALL));
+  for (let i = 0; i < 44; i++) { const x = 58 + i * 7 + range(-2, 2); H.farTree(x, -86 - (i % 3) * 9 + range(-3, 3), range(1.5, 2.1), pick(FALL)); } for (let i = 0; i < 26; i++) H.farTree(-30 + i * 14 + range(-4, 4), 30 + (i % 3) * 10 + range(-3, 3), range(1.2, 1.7), pick(FALL)); for (let i = 0; i < 5; i++) H.farTree(316 + i % 3 * 9, -76 + i * 12 + (i > 5 ? 20 : 0), 1.8, pick(FALL));
   library(H, 104, 58, 1, false, 32, PI - .25); library(H, 236, 56, 1, false, 32, PI - .25);
   /* lamp posts, far apart, and purple flags on the way into the stadium */
   for (let x = -20; x < 215; x += 26) kit.put(a => { cy(a, 'metal', '#2c2e35', .06, .05, 4.1, 0, 0, 0, { seg: 7 }); cy(a, 'metal', '#2c2e35', .2, .12, .5, 0, 0, 0, { seg: 8 }); a(geo.cyl(.15, .22, .46, 8), M.lit, { y: 4.2 }); a(T(geo.cyl(.29, .05, .28, 8), '#2c2e35'), M.metal, { y: 4.66 }); }, { x, z: -5.4 });
@@ -278,9 +280,11 @@ function goals(kit) {
 const cell = f => k => { const H = tools(k), L = [], g = new k.THREE.Group(); f(H, (...q) => L.push(q)); g.add(k.group(L)); return g; };
 export default {
   env: { sun: [-.62, .5, .72], sunColor: '#ffd3a0', sunPower: 4.3, zenith: '#2f68b4', horizon: '#c0d3e6', fog: '#c5d3e0', fogDensity: .0026, clouds: .2, cloudColor: '#fff1e0', skyLight: .78, hemi: ['#a9c6ea', '#9a7a4e', .55], exposure: .96, saturation: .16, contrast: .12, wind: 1.2, bloom: .5,
-    weather: [{ count: 110, color: '#d98a3a', size: .045, velocity: [-2.4, -.75, 1], flutter: 1, alpha: .85 }] },
-  build,
+    weather: [{ count: 110, color: '#d98a3a', size: .045, velocity: [-2.4, -.75, 1], flutter: 1, alpha: .85 }],
+    later: { from: 258, to: 302, sunColor: '#ffe6d0', sunPower: 1.9, zenith: '#8fa3c4', horizon: '#dfe4f0', fog: '#cfd8e8', fogDensity: .006, haze: '#b9c6da', clouds: .75, cloudColor: '#e6ebf5', skyLight: .8, hemi: ['#c9d6ee', '#a9aec0', .85], weather: [{ count: 420, color: '#ffffff', size: .05, velocity: [-1.2, -1.7, .5], flutter: 1, alpha: .9 }] } },
+  build: kit => { const a = build(kit), b = evanston(kit); return c => { a(c); b(c); }; },
   hazards: {
+    coldcall: iceWall(), snowball: snowballLook(),
     meeting: { create: meeting, update(g, o, { t, lt, fx, still }) { g.position.x = o.x; const left = o.at - lt; g.top.position.y = o.high; g.top.rotation.z = still || left < 1.3 ? 0 : Math.sin(t * 9) * .035; g.low.scale.y = Math.max(.1, o.low - .34); g.lip.position.y = o.low; if (!still && left < 1.32 && left > .85) for (let k = 0; k < 14; k++) { const a = (1.32 - left) / .47; fx.puff(o.x + (k - 6.5) * (.2 + a * .3), (k % 2 ? o.high : o.low) + (k % 2 ? .1 : -.1), .8, .22 + a * .5, '#fff4e4', .55 * (1 - a)); } } },
     ping: { create: k => { const H = tools(k), g = new k.THREE.Group(), body = bubble(H), dot = badge(H); g.add(body, dot); g.rotation.order = 'YXZ'; g.rotation.y = TURN; return own(g, { body, dot }); }, update(g, o, { lt, fx, still }) { const T0 = still ? 0 : lt - o.at + 20.1, beat = T0 % 1.26, ring = still ? 0 : Math.max(0, 1 - beat / .5); g.position.set(o.x, o.b, 0); g.rotation.z = Math.sin(T0 * 34) * .05 * ring; g.dot.position.set(1.72, 1.28, .45); g.dot.scale.setScalar(1 + .45 * ring); if (!still && beat < .7) for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, r = .6 + beat * 1.9; fx.puff(o.x + 1.6 + Math.cos(a) * r * .8, o.b + 1.28 + Math.sin(a) * r, 1.1, .13, CORAL, .75 * (1 - beat / .7)); } } },
     geese: { create: k => { const H = tools(k), g = new k.THREE.Group(), f = flock(k, 3), [L, add] = parts(); H.bx(add, 'gloss', '#fff', 2.5, 1.12, .12, 0, -.56, 0, { r: .05 }); H.pic(add, H.honk, 2.4, 1.02, { z: .07 }); H.bx(add, 'gloss', CORAL, 2.66, .16, .16, 0, -.66, 0); const honk = bake(H, L); honk.rotation.y = TURN * .6; g.add(f, honk); return own(g, { f, honk }); }, update(g, o, { t, fx, still }) { g.f.userData.fly(o.gx, o.gy, still ? 0 : t); const b = still ? .2 : (t * 1.25 + o.key) % 1, k = still ? 1 : sm(0, .1, b) * (1 - sm(.72, .8, b)); g.honk.visible = k > .02; g.honk.position.set(o.gx - 2.3, o.gy + 1.9, -1.6); g.honk.scale.setScalar(Math.max(.01, k * 1.35)); if (!still) SKEIN.forEach(([a, c], i) => { for (let n = 0; n < 4; n++) { const q = (t * 2 + n / 4 + i * .3) % 1; fx.puff(o.gx + a + 1.5 + q * 2.2, o.gy + c + .05, 0, .2 + q * .25, '#ffffff', .4 * (1 - q)); } }); } },

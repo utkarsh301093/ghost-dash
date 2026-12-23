@@ -1,5 +1,7 @@
 // San Francisco, morning, the marine layer pouring in. Painted ladies and cable cars, Telegraph Hill, downtown, the waterfront, the Golden Gate.
 import { FLOORH, THREAD, WIND, threadY } from './sanfrancisco.rules.js';
+import { oceanBeach } from '../more/places.js';
+import { payWall, droneLook } from '../more/props.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, TAU = Math.PI * 2;
 const outline = p => { p.isShape = p.isPath = true; return p; };   // this version of three no longer marks these itself, and kit.geo.extrude looks for the marks
 const ORANGE = '#b8482f', ORANGE2 = '#9c3a26', ORANGE3 = '#c95c3e', DANGER = '#e5484d', PAPER = '#f3dfae', OCHRE = '#dd9a35', OCHRE2 = '#c07f24', PING = '#45265f', NAVY = '#3c4a63', NAVY2 = '#4b5b78';
@@ -175,7 +177,7 @@ function goldenGate(T, S, add, t) { const { C, geo } = T, V = T.VF;
       const pts = []; for (let x = -82; x <= SPAN + 82; x += x < 0 || x > SPAN ? 82 / 8 : SPAN / 30) pts.push([x, cableAt(x), s * 6]); pts.push([SPAN + 82, cableAt(-82), s * 6]); for (let j = 0; j < pts.length - 1; j++) T.bar(a, ORANGE3, pts[j], pts[j + 1], .85); for (let x = -75; x < SPAN + 78; x += 5.05) { if (Math.abs(x) < 3 || Math.abs(x - SPAN) < 3) continue; const y = cableAt(x); if (y > DECK + 2) T.b(a, ORANGE, .2, y - DECK, .2, x, DECK, s * 5.6); } }
     /* anchor towers and the approach on steel legs */
     for (const X of [-86, SPAN + 84]) { for (const s of [-1, 1]) { a(C(geo.box(6, 37, 4, .3), '#c9bfae'), T.VX, { x: X, z: s * 7 }); for (let i = -1; i <= 1; i++) T.b(a, '#ddd4c4', .7, 34, 4.4, X + i * 1.7, 0, s * 7); T.b(a, '#ddd4c4', 6.8, 1, 4.8, X, 34, s * 7); T.b(a, '#b8ad9a', 4.6, 1.6, 3, X, 37, s * 7); } T.b(a, '#c9bfae', 5, 4, 12, X, DECK - 7, 0); }
-    for (let x = -104; x > -150; x -= 15) for (const s of [-1, 1]) { T.b(a, ORANGE, 1, DECK - 3, 1, x, 0, s * 4.4); T.bar(a, ORANGE2, [x, 2, s * -4.4], [x, DECK - 4, s * 4.4], .4); }
+    for (let x = -104; x > -125; x -= 15)   /* none beside Boo's path */ for (const s of [-1, 1]) { T.b(a, ORANGE, 1, DECK - 3, 1, x, 0, s * 4.4); T.bar(a, ORANGE2, [x, 2, s * -4.4], [x, DECK - 4, s * 4.4], .4); }
   }, t); }
 
 /* ---------- fog that never stops moving: soft textured billboards that each flow along a short path ---------- */
@@ -366,9 +368,11 @@ function makeGate(kit, v) { const { T, S } = A, g = new kit.THREE.Group(), P = T
 const E2 = { v: null };
 
 export default {
-  env: { sun: [-.62, .47, .66], sunColor: '#ffd9a6', sunPower: 4, zenith: '#2a66b0', horizon: '#9dbdd9', fog: '#9ab6d0', fogDensity: .0024, clouds: .12, cloudColor: '#c9dcee', skyLight: .6, hemi: ['#a9c6e6', '#8c7f70', .42], exposure: .95, saturation: .1, contrast: .15, wind: 1.1, bloom: .5, haze: '#7f9fbe', focus: 1, weather: [{ count: 60, color: '#ffffff', size: .03, velocity: [-1.6, -.25, .5], flutter: .7, alpha: .35 }] },
-  build,
+  env: { sun: [-.62, .47, .66], sunColor: '#ffd9a6', sunPower: 4, zenith: '#2a66b0', horizon: '#9dbdd9', fog: '#9ab6d0', fogDensity: .0024, clouds: .12, cloudColor: '#c9dcee', skyLight: .6, hemi: ['#a9c6e6', '#8c7f70', .42], exposure: .95, saturation: .1, contrast: .15, wind: 1.1, bloom: .5, haze: '#7f9fbe', focus: 1, weather: [{ count: 60, color: '#ffffff', size: .03, velocity: [-1.6, -.25, .5], flutter: .7, alpha: .35 }],
+    later: { from: 254, to: 306, sunColor: '#ffb070', sunPower: 4, zenith: '#4a5a9e', horizon: '#ffb48a', fog: '#d9a59a', fogDensity: .0028, haze: '#b99aa8', clouds: .3, cloudColor: '#f6b9a0', skyLight: .6, hemi: ['#c4a8c8', '#94745c', .55] } },
+  build: kit => { const a = build(kit), b = oceanBeach(kit); return c => { a(c); b(c); }; },
   hazards: {
+    paywall: payWall(), drones: droneLook(),
     meeting: { create: makeMeeting, update(g, o, ctx) { g.position.set(o.x, 0, 0); g.children[0].position.y = o.y - o.gap / 2; g.children[1].position.y = o.y + o.gap / 2 + (ctx.still ? 0 : o.up || 0); g.children[1].rotation.z = ctx.still ? 0 : o.jolt || 0; if (!ctx.still && o.jolt) for (let i = 0; i < 4; i++) ctx.fx.puff(o.x - 1.5 + i, o.y + o.gap / 2, .8, .5, '#d9e6f2', Math.min(.5, Math.abs(o.jolt) * 8)); } },
     cablecar: { create: kit => { const g = new kit.THREE.Group(); g.add(made(kit, a => cableCar(A.T, A.S, a))); const bell = made(kit, a => { a(A.T.once('bigbell', () => A.T.C(kit.geo.lathe([[0, .1], [.14, .08], [.24, -.12], [.3, -.42], [.42, -.6], [.36, -.6], [0, -.5]], 18), '#f0b93a')), A.T.VP, {}); A.T.s(a, '#5a3a1c', .11, 0, -.62, 0, {}, A.T.VP, 1); }), post = made(kit, a => { for (const z of [-.5, .5]) A.T.b(a, NAVY, .1, .95, .1, 0, 0, z, {}, A.T.VP); A.T.b(a, NAVY, .1, .1, 1.1, 0, .9, 0, {}, A.T.VP); }); post.position.set(-3.45, 2.95, 0); bell.position.set(-3.45, 3.8, 0); g.add(bell, post); return g; }, update(g, o, ctx) { g.children[1].rotation.z = ctx.still ? .3 : Math.sin(ctx.t * 7) * .55; g.position.set(o.cx === undefined ? o.x : o.cx, ctx.still ? 0 : Math.abs(Math.sin(ctx.t * 9)) * .015, 0); g.children[0].rotation.x = ctx.still ? 0 : Math.sin(ctx.t * 3) * .008; if (!ctx.still) for (let i = 0; i < 3; i++) { const k = (ctx.t * 1.6 + i / 3) % 1; ctx.fx.puff(g.position.x - 3.2 - k * .8, 3.7 + k * .9, 0, .12 + k * .3, '#ffe9a8', .5 * (1 - k)); } } },
     ping: { create: makePing, update(g, o, ctx) { const u = g.userData, t = ctx.t; g.position.set(o.x, o.by, 0); u.in1.scale.setScalar(ctx.still ? 1 : o.pop); u.in1.rotation.z = ctx.still ? 0 : o.ring; u.d.scale.setScalar(ctx.still ? 1 : 1 + .22 * Math.abs(Math.sin(t * 6))); } },

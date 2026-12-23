@@ -6,16 +6,20 @@ export const FLOORH = 1.25, CAR = { len: 8.4, top: 3.55, v: 3.2 }, BOUNCE = 2.1,
 export const threadY = (o, u) => o.base + o.amp * (8 * u * u - 1);
 const wall = (x0, x1, lo, hi) => [['b', x0, -5, x1, lo], ['b', x0, hi, x1, 22]];
 
+import { wall as smash, pulse, mix } from '../more/rules.js';
 let order = [];
 export default {
   key: 'sanfrancisco', name: 'San Francisco', at: 'in', cells: ['Meetings', 'Scope creep', 'Slack pings'],
-  /* street, waterfront, bridge: one clear thing at a time. The bridge tower comes twice at most */
-  plan({ rand, last, n }) {
-    if (!n) { const two = (a, b) => rand() < .5 ? [a, b] : [b, a]; order = ['meeting', ...two('cablecar', 'ping'), ...two('scope', 'wind'), 'thread', 'gate', ...two('ping', 'meeting'), 'gate']; }
+  /* street, waterfront, the bridge in the fog, then Ocean Beach at sunset */
+  zones: [{ kind: 'fog', from: .6, to: .75, name: 'Karl the Fog', say: 'You only see what’s near Boo' }],
+  plan({ rand, p, last, n, zone }) {
+    if (!n) { const two = (a, b) => rand() < .5 ? [a, b] : [b, a]; order = ['meeting', ...two('cablecar', 'ping'), 'paywall', 'drones', ...two('scope', 'wind'), 'cablecar', 'thread', 'paywall']; }
     if (n < order.length) return order[n];
+    if (zone === 'fog') return mix(rand, last, ['gate', 'ping', 'gate', 'thread']); if (p > .95) return last === 'paywall' ? 'drones' : 'paywall'; if (p > .75) return mix(rand, last, ['drones', 'wind', 'scope', 'meeting', 'cablecar']);
     const more = ['scope', 'ping', 'cablecar'].filter(k => k !== last); return more[Math.floor(rand() * more.length)];
   },
   hazards: {
+    paywall: smash('Paywalls'), drones: pulse('Delivery drones'),
     /* a calendar invite as big as a door slams down in front of you */
     meeting: { name: 'Meetings',
       make({ rand, gap: g, lastY }) { const gap = g * .93; return { gap, w: 2.6, y: near(rand, lastY, 3, 3.6, 6.2), rest: .86 }; },

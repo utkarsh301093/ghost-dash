@@ -41,7 +41,7 @@ function tiles(busy = -1) { document.querySelectorAll('.chap').forEach(b => { co
 function paint(dt, extra) {
   if (intro) { const y = 6 + Math.sin(clock * 1.3) * .28, s = intro.at(introT, y); G.frame(null, { t: clock, dt, mood: s.act.mood || 'idle', x: s.x, y, close: 1, act: s.act }); return; }
   const ahead = run && state === 'play' && !run.steps ? acc : 0, x = run ? run.x + (ahead && ahead * run.speed) : idleX, y = run ? run.y + (ahead && ahead * run.vy) : 6 + (calm() ? 0 : Math.sin(clock * 1.3) * .28);
-  G.frame(run, { t: calm() ? 1 : clock, dt, mood, x, y, close, still: calm(), blink: run && !run.steps && run.safe > 0 && state === 'play', ...extra });
+  G.frame(run, { t: calm() ? 1 : clock, dt, mood, x, y, close, still: calm(), blink: run && !run.steps && run.sore > 0 && state === 'play', ...extra });
   const p = $('pop'); if (pop && run) { const [a, b] = G.project(x, y + 1.9, 0), r = box.getBoundingClientRect(), w = p.offsetWidth; p.style.opacity = clamp(pop.left * 3, 0, 1); p.style.transform = `translate(${clamp(a * r.width - w / 2, 8, r.width - w - 8)}px,${Math.max(80, b * r.height - 16)}px)`; } else p.style.opacity = 0;
 }
 function frame(now) {
@@ -62,12 +62,15 @@ function wake() { if (raf || document.hidden || !G || state === 'loading' || sta
 const hud = {}, put = (id, k, v) => { if (hud[id + k] === v) return; hud[id + k] = v; if (k === 'text') $(id).textContent = v; else $(id).style[k] = v; };
 function showHud() { if (!run) return; put('score', 'text', run.score.toLocaleString('en-US')); put('fuel', 'transform', `scaleX(${Math.round(run.energy) / 100})`); put('fuel', 'background', run.energy < 25 ? '#C8412F' : ''); put('place', 'text', name(cur)); put('way', 'transform', `scaleX(${Math.round(clamp(run.steps ? run.col / run.total : run.t / run.total, 0, 1) * 200) / 200})`); }
 const cap = s => s[0].toUpperCase() + s.slice(1), bare = s => cap(s.replace(/^(an?|the) /, ''));
-function say(s, left, lost) { const p = $('pop'); pop = { left }; p.className = lost ? 'bad' : ''; p.innerHTML = '<span><b></b><i></i></span>'; p.querySelector('b').textContent = s; p.querySelector('i').textContent = lost || ''; }
+function say(s, left, lost) { const p = $('pop'); pop = { left }; p.className = lost ? 'bad' : 'tag'; p.innerHTML = '<span><b></b><i></i></span>'; p.querySelector('b').textContent = s; p.querySelector('i').textContent = lost || ''; }
 function flash() { ['ouch', 'meter'].forEach(id => { const e = $(id); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); }
 function title() { $('banner').textContent = name(cur); $('banner').style.opacity = 1; banner = 2.2; }
 function events() {
   run.events.splice(0).forEach(e => {
     if (e === 'hit') { mood = 'oops'; moodLeft = .8; say(bare(run.stats.lastHit), 1.7, `−${T.hit} coffee`); flash(); if (!run.steps) { G.shake = .16; G.splash(run.x, run.y, '#8a5a30', 18); } if (!run.steps && navigator.vibrate) navigator.vibrate(25); }
+    if (e === 'dash') { mood = 'done'; moodLeft = T.dashSeconds; say('Dash!', .9); G.splash(run.x, run.y, '#ffc65a', 16); }
+    if (e === 'smash') { G.smash(run.smash, run.x, run.y); say('Smashed it!', 1); }
+    if (e === 'zone') { $('banner').innerHTML = '<b></b><i></i>'; $('banner').firstChild.textContent = run.told.name; $('banner').lastChild.textContent = run.told.say; $('banner').style.opacity = 1; banner = 3.4; }
     if (e === 'coffee') { mood = 'done'; moodLeft = .5; say('+ coffee', .7); if (!run.steps) G.splash(run.x, run.y, '#ffe2a8', 9); }
     if (e === 'over') { state = 'over'; overAt = clock; pop = null; mood = run.won ? 'done' : 'sleep'; if (run.steps) { close = 1; finish(); } else { run.things.length = run.cups.length = 0; G.splash(run.x, run.y, run.won ? '#ffe2a8' : '#d9d4ec', 26); } }
   });
@@ -77,7 +80,7 @@ function events() {
 function show(id) { ['start', 'pause', 'end'].forEach(k => $(k).hidden = k !== id); $('hud').hidden = id === 'start' || id === 'end'; }
 async function pick(i) { if (state === 'loading') return; state = 'loading'; tiles(i); await later(30); try { await load(i); } catch (e) { return broke(e); } cur = i; tiles(); begin(); }
 function begin() {
-  if (document.activeElement) document.activeElement.blur(); const steps = calm(); G.show(cur); G.clearGrid(); run = steps ? createSteps(T, R[cur]) : createRun(T, R[cur]); state = 'play'; mood = 'idle'; pop = null; acc = moodLeft = 0; G.shake = 0; if (steps) close = 0; $('moves').hidden = !steps; show(''); title(); fit(); last = performance.now(); showHud(); wake();
+  if (document.activeElement) document.activeElement.blur(); const steps = calm(); G.show(cur); G.clearGrid(); run = steps ? createSteps(T, R[cur]) : createRun(T, R[cur]); run.rules = R[cur]; state = 'play'; mood = 'idle'; pop = null; acc = moodLeft = 0; G.shake = 0; if (steps) close = 0; $('moves').hidden = !steps; show(''); title(); fit(); last = performance.now(); showHud(); wake();
   if (steps) $('straight').focus({ preventScroll: true }); else run.tap();
 }
 function menu() { run = null; state = 'ready'; mood = 'idle'; pop = null; idleX = 14; close = 1; $('moves').hidden = true; $('banner').style.opacity = 0; G.clearGrid(); tiles(); show('start'); fit(); last = performance.now(); wake(); document.querySelector(`#start .chap[data-i="${cur}"]`).focus({ preventScroll: true }); }
@@ -122,7 +125,7 @@ const api = {
   tuning: T, get run() { return run; }, get state() { return state; }, get rules() { return R; }, get stage() { return G; }, get dpr() { return dpr; }, get chapter() { return ORDER[cur]; },
   peek(at, o = {}) {
     state = 'paused'; cancelAnimationFrame(raf); raf = 0; show(''); $('banner').style.opacity = 0; let s = (o.seed || 1) * 7919 % 2147483647; run = createRun(T, R[cur], () => (s = s * 16807 % 2147483647) / 2147483647); G.show(cur); let y = 6; close = o.close || 0; mood = o.mood || 'idle';
-    while (run.t < at && !run.over) { run.energy = 100; run.safe = 9; run.step(1 / 120); const t = run.things.find(o => o.x + o.w / 2 > run.x - .5); y = lerp(y, t ? t.y : 6, .02); run.y = y; run.vy = 0; run.events.length = 0; if (run.t > at - .4 && Math.round(run.t * 120) % 2 === 0) { clock = 100 + run.t; paint(1 / 60, { blink: false, ...o }); } }
-    clock = 100 + at; paint(1 / 60, { blink: false, ...o }); showHud(); const inf = G.R.info.render; return { x: +run.x.toFixed(1), y: +run.y.toFixed(1), things: run.things.map(o => o.id + '@' + o.x.toFixed(0)), calls: inf.calls, tris: inf.triangles, built: G.levels[cur].root.userData.tris, buildMs: G.levels[cur].ms };
+    while (run.t < at && !run.over) { run.energy = 100; run.safe = 9; run.step(1 / 120); const t = run.things.find(o => o.x + o.w / 2 > run.x - .5); y = lerp(y, t ? t.y : 6, .02); run.y = y; run.vy = 0; run.events.length = 0; if (run.t > at - 1.3 && Math.round(run.t * 120) % 2 === 0) { clock = 100 + run.t; paint(1 / 60, { blink: false, ...o }); } }
+    clock = 100 + at; if (o.dash) run.dash = run.safe = 1; paint(1 / 60, { blink: false, ...o }); showHud(); const inf = G.R.info.render; return { x: +run.x.toFixed(1), y: +run.y.toFixed(1), things: run.things.map(o => o.id + '@' + o.x.toFixed(0)), calls: inf.calls, tris: inf.triangles, built: G.levels[cur].root.userData.tris, buildMs: G.levels[cur].ms };
   }
 };

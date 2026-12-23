@@ -1,26 +1,31 @@
-// Mumbai: Marine Drive, the terminus and the square by the Gateway, in a break in the monsoon. What gets in the way.
+// Mumbai: Marine Drive, the terminus, the square by the Gateway, the sea by the Sea Link, then Juhu beach as it gets dark. What gets in the way.
 import { TUNING as T } from '../sim.js';
+import { wall, drops, metres } from '../more/rules.js';
+export const BEACH = 284;   // where the sand starts
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const LANES = [3.1, 6.2, 9.3], FLOORH = 1.45, TRAIN = 26, TRAINV = 7, KITES = [-1.9, 1.9];
 export const COLS = 4, colX = i => -5.7 + i * 3.8, line = (o, dx) => o.mid + o.amp * Math.sin(o.ph + dx * .4);
 /* how high the wave stands, dx metres from its middle */
 export const tideH = (o, dx, t) => { const s = o.at - t, up = s > 1.9 ? .22 + .16 * Math.sin(s * 2.6) : .3 + .7 * ease((1.9 - s) / .6) - .85 * ease((-s - .95) / .9); return Math.max(.5, o.top * up + .22 * Math.sin(dx * 1.1 + t * 2.4)) * ease((5 - Math.abs(dx)) / 1.5); };
-/* what is under Boo: the promenade up to 64, the tracks from 64 to 130, the open square up to 196, then the sea. p is time, so turn it into metres */
-const xOf = p => (T.speedStart * p + (T.speedEnd - T.speedStart) * p * p / 2) * T.chapterSeconds;
+/* what is under Boo: the promenade up to 64, the tracks from 64 to 130, the open square up to 196, the sea up to BEACH, then sand. p is time, so turn it into metres */
+const xOf = p => metres(T, p);
 export default {
   key: 'mumbai', name: 'Mumbai', at: 'in', cells: ['Meetings', 'Scope creep', 'Slack pings'],
   /* promenade: a warm-up, a meeting, the tide, a ping. Station: the train. Square: the umbrellas, the growing tower, then weather over open water */
-  plan({ rand, p, last, n }) {
+  zones: [{ kind: 'flip', from: .805, to: .945, name: 'Balloons', say: 'Boo floats up. Tap to push down' }],
+  plan({ rand, p, last, n, zone }) {
     const pick = a => { const l = a.filter(k => k !== last); return l[Math.floor(rand() * l.length)]; }, x = xOf(p);
-    if (n === 0) return pick(['kite', 'gust']); if (n === 1) return pick(['meeting', 'tide']); if (n === 2) return last === 'meeting' ? 'tide' : 'meeting'; if (n === 3) return 'ping'; if (n === 4) return 'train';
+    if (n === 0) return pick(['kite', 'gust']); if (n === 1) return pick(['meeting', 'tide']); if (n === 2) return last === 'meeting' ? 'tide' : 'meeting'; if (n === 3) return 'coconut'; if (n === 4) return 'film'; if (n === 5) return 'train';
+    if (x > BEACH - 4) return zone === 'flip' ? pick(['coconut', 'ping', 'meeting', 'thread']) : last === 'film' ? 'coconut' : 'film';
     if (x < 138) return pick(['kite', 'gust', 'ping', 'meeting']);
     if (x > 186) return pick(['tide', 'kite', 'gust', 'ping', 'tide']);   /* nothing that needs ground to stand on */
-    if (last === 'thread') return 'scope'; return x < 160 && last !== 'scope' ? 'thread' : pick(['gust', 'kite', 'tide', 'ping']);
+    if (last === 'thread') return 'scope'; if (last === 'scope') return 'film'; return x < 160 && last !== 'scope' ? 'thread' : pick(['gust', 'kite', 'tide', 'ping']);
   },
   hazards: {
+    film: wall('Film sets'), coconut: drops('Falling coconuts'),
     /* two pairs of fighter kites swooping together: stay in the gap between them */
     kite: { name: 'Kites',
-      make({ rand, gap, lastY }) { const o = { w: 6, up: lastY > 6.6 ? -1 : lastY < 5 ? 1 : rand() < .5 ? -1 : 1, g: gap - .2, rest: .8, ky: [0, 0] }; o.y = 6.2 + o.up * 1.5; return o; },
+      make({ rand, gap, lastY }) { const o = { w: 6, up: lastY > 6.6 ? -1 : lastY < 5 ? 1 : rand() < .5 ? -1 : 1, g: gap + .05, rest: .8, ky: [0, 0] }; o.y = 6.2 + o.up * 1.5; return o; },
       pose(o, t) { const c = d => 6.2 + o.up * 2 * Math.cos((t - o.at) * 2.4 - d * .22); for (let i = 0; i < 2; i++) o.ky[i] = c(KITES[i]); o.y = c(clamp((t - o.at) * 6, -1.9, 1.9)); },
       shapes: o => o.ky.flatMap((y, i) => [1, -1].map(k => ['c', o.x + KITES[i], y + k * (o.g / 2 + .95), .95])) },
     /* a calendar invite in two halves that slams shut, and leaves a slot */

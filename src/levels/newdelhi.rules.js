@@ -1,4 +1,5 @@
-// New Delhi on a winter morning: Connaught Place, India Gate, Humayun's Tomb, past the Qutub Minar and on to Gurgaon. What gets in the way.
+// New Delhi on a winter morning: Connaught Place, India Gate, Humayun's Tomb, past the Qutub Minar, through Gurgaon, down the expressway and into an evening mela. What gets in the way.
+import { wall, wheel, mix } from '../more/rules.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const BAG = .85, ROOF = 2.2, AUTOV = 2.4;                      // the overloaded auto: how thick a bag is, where the pile starts, how fast it drives
 export const ORBIT = 3.2, RUSH = 17, BUS = 3.5, BALLV = 5, HOP = 1.5;  // pings circling; the traffic jam; the cricket ball's speed and seconds per bounce
@@ -10,12 +11,17 @@ const slalom = (o, d) => { const k = clamp(d / POST, -1, 1), a = Math.abs(k); re
 let jam = 0;
 export default { key: 'newdelhi', name: 'New Delhi', at: 'in', cells: ['Meetings', 'Scope creep', 'Slack pings'],
   /* one new thing at a time through Delhi, then a mix, then rush hour in Gurgaon */
-  plan({ rand, p, last, n }) {
-    if (!n) jam = 0; if (n < 6) return ['cricket', 'meeting', 'creep', 'wires', 'ping', 'barricade'][n];
-    if (p > .7 && !jam) { jam = 1; return 'rush'; }
-    const l = (p > .7 ? ['barricade', 'meeting', 'creep', 'ping'] : ['ping', 'meeting', 'wires', 'cricket', 'creep']).filter(k => k !== last); return l[Math.floor(rand() * l.length)];
+  zones: [{ kind: 'fast', from: .77, to: .91, name: 'Expressway', say: 'Everything comes faster' }],
+  plan({ rand, p, last, n, zone }) {
+    if (!n) jam = 0; if (n < 7) return ['cricket', 'meeting', 'creep', 'toll', 'wires', 'ping', 'barricade'][n];
+    if (p > .58 && !jam) { jam = 1; return 'rush'; }
+    if (p > .7 && jam === 1) { jam = 2; return 'toll'; }
+    if (zone === 'fast') return mix(rand, last, ['meeting', 'creep', 'ping', 'cricket']);
+    if (p > .9) return last === 'wheel' ? 'toll' : 'wheel';
+    return mix(rand, last, p > .5 ? ['barricade', 'meeting', 'creep', 'ping'] : ['ping', 'meeting', 'wires', 'cricket', 'wheel', 'barricade']);
   },
   hazards: {
+    toll: wall('Toll gates'), wheel: wheel('Giant wheels'),
     /* a wall of calendar with one free slot. The slot starts where you are, then the meeting gets moved */
     meeting: { name: 'Moved meetings',
       make({ rand, gap, lastY }) { const from = clamp(lastY, 3.8, 8.4), d = 2.2 + rand() * 1.2, y = from + (from > 6.1 ? -d : d); return { w: 2.6, from, to: y, y, g: gap - .3, c: from, rest: .95 }; },

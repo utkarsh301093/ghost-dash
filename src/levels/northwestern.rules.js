@@ -1,4 +1,5 @@
-// Northwestern in late October: what gets in the way between the lake and Ryan Field. Each one is a single idea, told by its shape and how it moves.
+// Northwestern from late October to the first snow: what gets in the way between the lake, Ryan Field and downtown Evanston. Each one is a single idea, told by its shape and how it moves.
+import { wall, volley, mix as pick } from '../more/rules.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 /* three big geese in a V, seen side on */
 export const SKEIN = [[-1.5, 0], [1, 1.45], [1, -1.45]], GOOSE = 4.4;
@@ -11,12 +12,16 @@ export const landed = (o, left) => cl(o.n1 - Math.ceil((left - 1.1) / .5), 3, o.
 
 export default { key: 'northwestern', name: 'Northwestern', at: 'at', cells: ['Meetings', 'Scope creep', 'Slack pings'],
   /* one new idea at a time from the lake to Deering Meadow, then field goals by the stadium */
-  plan({ rand, p, last, n }) {
-    if (n < 5) return ['ping', 'wind', 'meeting', 'creep', 'geese'][n];
-    if (p > .68 && last !== 'goals') return 'goals';
-    const l = (p > .68 ? ['geese', 'creep', 'meeting'] : ['ping', 'meeting', 'creep']).filter(k => k !== last); return l[Math.floor(rand() * l.length)];
+  zones: [{ kind: 'light', from: .795, to: .935, name: 'First snow', say: 'Boo falls slowly, so tap less' }],
+  plan({ rand, p, last, n, zone }) {
+    if (n < 6) return ['ping', 'wind', 'meeting', 'coldcall', 'creep', 'geese'][n];
+    if (zone === 'light') return pick(rand, last, ['snowball', 'meeting', 'ping', 'snowball']);
+    if (p > .93) return last === 'coldcall' ? 'snowball' : 'coldcall';
+    if (p > .5 && p < .78) return last === 'goals' ? pick(rand, last, ['geese', 'coldcall', 'meeting', 'creep']) : 'goals';
+    return pick(rand, last, ['ping', 'meeting', 'creep', 'wind', 'geese']);
   },
   hazards: {
+    coldcall: wall('Cold calls'), snowball: volley('Snowballs'),
     /* a calendar invite slams down from above on to a purple block, leaving a slot between them */
     meeting: { name: 'Meetings',
       make: ({ rand, gap, lastY }) => ({ y: cl(lastY + (lastY > 6 ? -1 : 1) * (1 + rand() * 1.4), 4.2, 7.4), gap: gap * .78, w: 2.8 }),
