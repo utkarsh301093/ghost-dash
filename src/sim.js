@@ -1,17 +1,18 @@
 // The rules of the game. No drawing, so dev/fair.mjs can play it in Node. Units are metres. +x is forward, y is up.
 export const TUNING = {
   chapterSeconds: 30,  // length of a chapter
-  speedStart: 5.6,     // metres per second at the start of a chapter
-  speedEnd: 7.6,       // and at the end
-  gapStart: 5.2,       // opening left by an obstacle at the start
-  gapEnd: 4,           // and at the end
-  spacingStart: 2.1,   // seconds between obstacles at the start
-  spacingEnd: 1.6,     // and at the end
+  speedStart: 5.4,     // metres per second at the start of a chapter
+  speedEnd: 7.8,       // and at the end
+  gapStart: 5.1,       // opening left by an obstacle at the start
+  gapEnd: 3.8,         // and at the end
+  spacingStart: 2.05,  // seconds between obstacles at the start
+  spacingEnd: 1.5,     // and at the end
   lift: 7.4,           // how hard one tap pushes Boo up
   gravity: 21,         // how quickly Boo drifts back down
-  drain: 3,            // coffee lost per second (the meter holds 100)
-  coffee: 10,          // coffee gained per cup
-  hit: 15,             // coffee lost per bump
+  drain: 2.6,          // coffee lost per second (the meter holds 100)
+  coffee: 11,          // coffee gained per cup
+  cupChance: .42,      // how often a cup follows an obstacle, 0 to 1
+  hit: 13,             // coffee lost per bump
   safeSeconds: 1.2,    // after a bump, how long nothing else can hit Boo
   stepsPerChapter: 26  // reduced motion version: moves in a chapter
 };
@@ -41,8 +42,8 @@ export function createRun(T, L, rand = Math.random) {
       const id = L.plan({ rand, p, last, n }), h = L.hazards[id]; if (!h) throw new Error(L.key + ' has no hazard called ' + id);
       const o = h.make({ rand, p, q, gap, lastY, speed }); o.id = id; o.at = nextAt; o.x = xAt(nextAt); o.w = o.w || 1.2; o.y = o.y === undefined ? 6 : o.y; o.key = ++uid; o.n = n;
       const wait = lerp(T.spacingStart, T.spacingEnd, q) * (o.rest || 1), hold = o.w / speed; s.things.push(o); if (h.pose) h.pose(o, s.t);
-      if (o.cups) o.cups.forEach(c => s.cups.push({ x: o.x + c[0], y: clamp(c[1], 1.4, 11), key: ++uid }));
-      if (dry >= 2 || rand() < .62) { s.cups.push({ x: xAt(nextAt + hold + wait * .5), y: clamp(o.y + (rand() * 2 - 1) * 1.8, 1.6, 10.8), key: ++uid }); dry = 0; } else dry++;
+      if (o.cups && o.cups.length && rand() < T.cupChance) [o.cups[o.cups.length >> 1]].forEach(c => s.cups.push({ x: o.x + c[0], y: clamp(c[1], 1.4, 11), key: ++uid }));
+      if (dry >= 3 || rand() < T.cupChance) { s.cups.push({ x: xAt(nextAt + hold + wait * .5), y: clamp(o.y + (rand() * 2 - 1) * 1.8, 1.6, 10.8), key: ++uid }); dry = 0; } else dry++;
       last = id; lastY = o.y; n++; nextAt += wait + hold;
     }
   }
@@ -76,7 +77,7 @@ export function createSteps(T, L, rand = Math.random) {
   for (let c = 3; c < total;) {
     const hard = c / total > .5, open = clamp(lane + Math.floor(rand() * 5) - 2, 0, 4); let k = Math.floor(rand() * 3); if (k === last) k = (k + 1) % 3; last = k; const col = cols[c]; col.kind = k;
     for (let l = 0; l < LANES; l++) if (l !== open && (k === 0 ? (hard || l !== (open < 2 ? open + 1 : open - 1)) : k === 1 ? (open > 2 ? l < open : l > open) : (l + open) % 2)) col.block.push(l);
-    if (rand() < .7) cols[c - 1].cup = clamp(open + (rand() < .5 ? 0 : Math.sign(lane - open)), 0, 4);
+    if (rand() < T.cupChance * 1.5) cols[c - 1].cup = clamp(open + (rand() < .5 ? 0 : Math.sign(lane - open)), 0, 4);
     lane = open; c += hard ? 2 + (rand() < .35) : 3;
   }
   const s = { steps: true, lanes: LANES, cols, col: 0, lane: 2, x: 8, dist: 0, energy: 100, over: false, won: false, events: [], stats: stats(), total, score: 0, t: 0 };

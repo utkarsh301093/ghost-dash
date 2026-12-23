@@ -13,26 +13,26 @@ boot().catch(broke); function broke(e) { console.error(e); const gl = /webgl/i.t
 async function boot() {
   const fonts = document.fonts ? Promise.race([Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(w + ' 16px Outfit'))), later(2500)]).catch(() => 0) : 0;
   R = await Promise.all(ORDER.map(k => files[`./levels/${k}.rules.js`]().then(m => m.default))); await fonts;
-  $('chapters').innerHTML = ORDER.map((k, i) => `<button class="chap" type="button" data-i="${i}"><img src="chapters/${k}.jpg" alt="" width="640" height="360"><b>${R[i].name}</b><span></span></button>`).join(''); tiles(cur);
+  document.querySelectorAll('.chapters').forEach(c => c.innerHTML = ORDER.map((k, i) => `<button class="chap" type="button" data-i="${i}"><img src="chapters/${k}.jpg" alt="" width="640" height="360"><b>${R[i].name}</b><span></span></button>`).join('')); tiles(cur);
   G = createStage(cv, quality); motion(); await later(30); await load(cur); G.show(cur); state = 'ready'; tiles(); fit(); window.GhostDash = api; last = performance.now(); wake();
 }
 /* chapters are built the first time they're picked, so the page opens quickly and a phone only holds what gets played */
 const loading = []; function load(i) { return loading[i] = loading[i] || files[`./levels/${ORDER[i]}.js`]().then(async m => { G.prepare(i, m.default, R[i]); await later(20); G.warm(i); }); }
-function tiles(busy = -1) { document.querySelectorAll('.chap').forEach((b, i) => { b.disabled = busy >= 0; b.lastChild.textContent = busy === i ? 'Loading' : best(i) ? 'Best ' + best(i).toLocaleString('en-US') : 'Not played yet'; }); }
+function tiles(busy = -1) { document.querySelectorAll('.chap').forEach(b => { const i = +b.dataset.i; b.disabled = busy >= 0; b.lastChild.textContent = busy === i ? 'Loading' : `Chapter ${i + 1}` + (best(i) ? `, best ${best(i).toLocaleString('en-US')}` : ''); }); }
 
 /* ---------- a frame ---------- */
 function paint(dt, extra) {
-  const x = run ? run.x : idleX, y = run ? run.y : 6 + (calm() ? 0 : Math.sin(clock * 1.3) * .28);
+  const ahead = run && state === 'play' && !run.steps ? acc : 0, x = run ? run.x + (ahead && ahead * run.speed) : idleX, y = run ? run.y + (ahead && ahead * run.vy) : 6 + (calm() ? 0 : Math.sin(clock * 1.3) * .28);
   G.frame(run, { t: calm() ? 1 : clock, dt, mood, x, y, close, still: calm(), blink: run && !run.steps && run.safe > 0 && state === 'play', ...extra });
   const p = $('pop'); if (pop && run) { const [a, b] = G.project(x, y + 1.9, 0), r = box.getBoundingClientRect(), w = p.offsetWidth; p.style.opacity = clamp(pop.left * 3, 0, 1); p.style.transform = `translate(${clamp(a * r.width - w / 2, 8, r.width - w - 8)}px,${Math.max(80, b * r.height - 16)}px)`; } else p.style.opacity = 0;
 }
 function frame(now) {
-  raf = 0; const raw = (now - last) / 1000 || 0, dt = clamp(raw, 0, .05); last = now; clock += dt; pace(raw); const want = state === 'play' ? 0 : 1; close = want > close ? Math.min(1, close + dt * 1.1) : Math.max(0, close - dt * 1.1);
+  raf = 0; const raw = (now - last) / 1000 || 0, dt = clamp(raw, 0, .05); last = now; clock += dt; pace(raw); const want = state === 'play' ? 0 : 1; close = want ? Math.min(1, close + dt * 1.1) : Math.max(0, close - dt * 1.1);
   if (state === 'play') {
     acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; run.step(1 / 120); if (run.over) break; } events();
     if ((moodLeft -= dt) <= 0 && state === 'play') mood = 'idle'; if (pop && (pop.left -= dt) <= 0) pop = null; if (banner > 0 && (banner -= dt) <= 0) $('banner').style.opacity = 0;
   } else if (state === 'ready') idleX += dt * .25;
-  else if (state === 'over' || state === 'done') { run.x += dt * Math.max(.25, 5 * (1 - (clock - overAt))); run.y += (6 + Math.sin(clock * 1.3) * .28 - run.y) * dt * 2.5; if (state === 'over' && clock - overAt > 1.2) finish(); }
+  else if (state === 'over' || state === 'done') { run.x += dt * lerp(.25, run.speed, Math.exp(-2.2 * (clock - overAt))); run.y += (6 + Math.sin(clock * 1.3) * .28 - run.y) * dt * 2.5; if (state === 'over' && clock - overAt > 1.2) finish(); }
   paint(dt); showHud(); wake();
 }
 /* drops the resolution a little when a device can't keep up, and brings it back when it can */
@@ -43,11 +43,12 @@ function wake() { if (raf || document.hidden || !G || state === 'loading' || sta
 const hud = {}, put = (id, k, v) => { if (hud[id + k] === v) return; hud[id + k] = v; if (k === 'text') $(id).textContent = v; else $(id).style[k] = v; };
 function showHud() { if (!run) return; put('score', 'text', run.score.toLocaleString('en-US')); put('fuel', 'transform', `scaleX(${Math.round(run.energy) / 100})`); put('fuel', 'background', run.energy < 25 ? '#C8412F' : ''); put('place', 'text', name(cur)); put('way', 'transform', `scaleX(${Math.round(clamp(run.steps ? run.col / run.total : run.t / run.total, 0, 1) * 200) / 200})`); }
 const cap = s => s[0].toUpperCase() + s.slice(1), bare = s => cap(s.replace(/^(an?|the) /, ''));
-function say(s, left) { pop = { left }; $('pop').textContent = s; }
+function say(s, left, lost) { const p = $('pop'); pop = { left }; p.className = lost ? 'bad' : ''; p.innerHTML = '<span><b></b><i></i></span>'; p.querySelector('b').textContent = s; p.querySelector('i').textContent = lost || ''; }
+function flash() { ['ouch', 'meter'].forEach(id => { const e = $(id); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); }
 function title() { $('banner').textContent = name(cur); $('banner').style.opacity = 1; banner = 2.2; }
 function events() {
   run.events.splice(0).forEach(e => {
-    if (e === 'hit') { mood = 'oops'; moodLeft = .8; say(bare(run.stats.lastHit), 1.1); G.shake = .5; if (!run.steps) G.splash(run.x, run.y, '#8a5a30', 16); if (!run.steps && navigator.vibrate) navigator.vibrate(25); }
+    if (e === 'hit') { mood = 'oops'; moodLeft = .8; say(bare(run.stats.lastHit), 1.7, `−${T.hit} coffee`); flash(); if (!run.steps) { G.shake = .16; G.splash(run.x, run.y, '#8a5a30', 18); } if (!run.steps && navigator.vibrate) navigator.vibrate(25); }
     if (e === 'coffee') { mood = 'done'; moodLeft = .5; say('+ coffee', .7); if (!run.steps) G.splash(run.x, run.y, '#ffe2a8', 9); }
     if (e === 'over') { state = 'over'; overAt = clock; pop = null; mood = run.won ? 'done' : 'sleep'; if (run.steps) { close = 1; finish(); } else { run.things.length = run.cups.length = 0; G.splash(run.x, run.y, run.won ? '#ffe2a8' : '#d9d4ec', 26); } }
   });
@@ -55,21 +56,21 @@ function events() {
 
 /* ---------- playing ---------- */
 function show(id) { ['start', 'pause', 'end'].forEach(k => $(k).hidden = k !== id); $('hud').hidden = id === 'start' || id === 'end'; }
-async function pick(i) { if (state === 'loading') return; state = 'loading'; $('next').disabled = true; tiles(i); await later(30); try { await load(i); } catch (e) { return broke(e); } cur = i; tiles(); $('next').disabled = false; begin(); }
+async function pick(i) { if (state === 'loading') return; state = 'loading'; tiles(i); await later(30); try { await load(i); } catch (e) { return broke(e); } cur = i; tiles(); begin(); }
 function begin() {
-  if (document.activeElement) document.activeElement.blur(); const steps = calm(); G.show(cur); G.clearGrid(); run = steps ? createSteps(T, R[cur]) : createRun(T, R[cur]); state = 'play'; mood = 'idle'; pop = null; acc = moodLeft = 0; if (steps) close = 0; $('moves').hidden = !steps; show(''); title(); fit(); last = performance.now(); showHud(); wake();
+  if (document.activeElement) document.activeElement.blur(); const steps = calm(); G.show(cur); G.clearGrid(); run = steps ? createSteps(T, R[cur]) : createRun(T, R[cur]); state = 'play'; mood = 'idle'; pop = null; acc = moodLeft = 0; G.shake = 0; if (steps) close = 0; $('moves').hidden = !steps; show(''); title(); fit(); last = performance.now(); showHud(); wake();
   if (steps) $('straight').focus({ preventScroll: true }); else run.tap();
 }
-function menu() { run = null; state = 'ready'; mood = 'idle'; pop = null; idleX = 14; close = 1; $('moves').hidden = true; $('banner').style.opacity = 0; G.clearGrid(); tiles(); show('start'); fit(); last = performance.now(); wake(); document.querySelector(`.chap[data-i="${cur}"]`).focus({ preventScroll: true }); }
+function menu() { run = null; state = 'ready'; mood = 'idle'; pop = null; idleX = 14; close = 1; $('moves').hidden = true; $('banner').style.opacity = 0; G.clearGrid(); tiles(); show('start'); fit(); last = performance.now(); wake(); document.querySelector(`#start .chap[data-i="${cur}"]`).focus({ preventScroll: true }); }
 function move(d) { if (state !== 'play' || !run.steps) return; mood = 'idle'; pop = null; $('banner').style.opacity = 0; run.move(d); events(); paint(0); showHud(); }
 function pause() { if (state !== 'play' || run.steps) return; state = 'paused'; show('pause'); }
 function resume() { state = 'play'; show(''); last = performance.now(); acc = 0; run.tap(); wake(); }
 function finish() {
-  state = 'done'; const s = run.stats, was = best(cur), n = (cur + 1) % R.length; try { if (run.score > was) localStorage.setItem(bestKey(cur), run.score); } catch (e) {}
+  state = 'done'; const s = run.stats, was = best(cur); try { if (run.score > was) localStorage.setItem(bestKey(cur), run.score); } catch (e) {}
   $('endline').textContent = run.won ? `Boo made it through ${name(cur)}.` : `Boo ran out of coffee ${R[cur].at} ${name(cur)}.`; $('final').textContent = run.score.toLocaleString('en-US');
   $('best').textContent = run.score > was ? (was ? `That’s your best yet. It was ${was.toLocaleString('en-US')}.` : 'That’s your first score here.') : `Your best here is ${was.toLocaleString('en-US')}.`;
   $('cups').textContent = s.coffee; $('dodged').textContent = s.dodged; $('timeName').textContent = run.steps ? 'Moves' : 'Time'; $('time').textContent = run.steps ? run.col : Math.floor(run.t / 60) + ':' + String(Math.floor(run.t % 60)).padStart(2, '0');
-  const worst = Object.entries(s.hits).sort((a, b) => b[1] - a[1])[0]; $('worst').textContent = worst ? `${cap(worst[0])} spilled the most coffee.` : 'You didn’t spill a drop.'; $('share').textContent = 'Share score'; $('moves').hidden = true; $('next').textContent = 'Try ' + name(n); $('next').onclick = () => { $('next').textContent = 'Loading'; pick(n); };
+  const worst = Object.entries(s.hits).sort((a, b) => b[1] - a[1])[0]; $('worst').textContent = worst ? `${cap(worst[0])} spilled the most coffee.` : 'You didn’t spill a drop.'; $('share').textContent = 'Share score'; $('moves').hidden = true; tiles();
   $('banner').style.opacity = 0; show('end'); fit(); const c = $('end'); c.classList.add('wait'); setTimeout(() => c.classList.remove('wait'), 450); $('endline').focus({ preventScroll: true });   // the wait stops a late tap hitting a button
 }
 function share() {
@@ -88,8 +89,8 @@ addEventListener('keydown', e => {
   if ((e.key === 'Escape' || e.key === 'p') && (state === 'play' || state === 'paused')) return state === 'play' ? pause() : resume();
   if ((!space && e.key !== 'ArrowUp') || on) return; e.preventDefault(); if (e.repeat) return; if (state === 'ready') pick(cur); else if ((state === 'done' && !$('end').classList.contains('wait'))) begin(); else press();
 });
-$('chapters').addEventListener('click', e => { const b = e.target.closest('.chap'); if (b) pick(+b.dataset.i); }); $('moving').addEventListener('click', () => { movingAnyway = !movingAnyway; $('moving').textContent = movingAnyway ? 'Use the still version' : 'Use the moving version'; $('calm').hidden = movingAnyway; $('how').hidden = !movingAnyway; tiles(); last = performance.now(); paint(0); wake(); });
-$('stop').addEventListener('click', () => state === 'paused' ? resume() : run && run.steps ? menu() : pause()); document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', menu)); $('again').addEventListener('click', begin); $('share').addEventListener('click', share);
+document.querySelectorAll('.chapters').forEach(c => c.addEventListener('click', e => { const b = e.target.closest('.chap'); if (b) pick(+b.dataset.i); })); $('moving').addEventListener('click', () => { movingAnyway = !movingAnyway; $('moving').textContent = movingAnyway ? 'Use the still version' : 'Use the moving version'; $('calm').hidden = movingAnyway; $('how').hidden = !movingAnyway; tiles(); last = performance.now(); paint(0); wake(); });
+$('stop').addEventListener('click', () => state === 'paused' ? resume() : run && run.steps ? menu() : pause()); document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', menu)); $('share').addEventListener('click', share);
 [['up', 1], ['straight', 0], ['down', -1]].forEach(([id, d]) => $(id).addEventListener('click', () => move(d)));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else { last = performance.now(); wake(); } }); addEventListener('blur', pause);
 function fit() { if (!G) return; const r = box.getBoundingClientRect(); if (!r.width || !r.height) return; G.resize(Math.round(r.width), Math.round(r.height), dpr); if (state !== 'loading') paint(0); }

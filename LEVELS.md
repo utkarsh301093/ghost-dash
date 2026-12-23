@@ -15,6 +15,9 @@ Player feedback on the first 3D version: "the elements are a little too much... 
 - Keep a calm area behind Boo (around the left third of a wide picture, y 2 to 10): avoid white or busy walls there, since Boo is white and lilac.
 - Weather is thinned automatically to about a third of `count`.
 
+## Obstacles must explain themselves
+Player feedback: "the challenges and what the problems are, like scope and exam, all of those are not very obvious". One idea per obstacle, told by its shape and movement and readable from 15 m on a phone; at most one short label in big plain letters; coral red (#E5484D) on the edges facing the gap and nowhere else. The hazard `name` is shown when Boo bumps it, so it should match the label.
+
 ## The world
 Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels about 198 m in the 30 seconds (5.6 m/s rising to 7.6). Build from **x = -40 to x = 320** so the road ahead never runs out; spread the landmarks people will recognise evenly from x = 0 to x = 220, one clear one at a time.
 
@@ -42,7 +45,7 @@ Kit highlights: `kit.add(geometry, material, transform)` bakes still scenery; `k
 export default { key, name, at: 'in' | 'at', cells: ['Plural name', ×3],
   plan({rand, p, last, n}) -> hazard id,     // p: 0-1 through the level, last: previous id, n: how many so far. Shape the level here: teach, build up, finish with a set piece
   hazards: { id: { name: 'Plural name',      // shown as "<name> spilled the most coffee." and, capitalised, when it hits you
-    make({rand, p, q, gap, lastY, speed}) -> o,   // gap: the opening to leave right now (5.2 shrinking to 4). Set o.w (length along x), o.y (height of the safe line when Boo arrives). Optional: o.variant, o.rest (more time after it, 1 = normal), o.cups: [[dx, y], ...] a trail of coffee showing the way
+    make({rand, p, q, gap, lastY, speed}) -> o,   // gap: the opening to leave right now (5.1 shrinking to 3.8). Set o.w (length along x), o.y (height of the safe line when Boo arrives). Optional: o.variant, o.rest (more time after it, 1 = normal), o.cups: [[dx, y], ...] a trail of coffee showing the way
     pose(o, t),                               // optional: animate by setting fields. o.at is the moment Boo reaches o.x, so (o.at - t) is seconds to go. Must depend only on o and t
     shapes(o) -> [['b', x0, y0, x1, y1], ['c', x, y, r]],   // what hurts, in level x and y. Match what is drawn, slightly smaller
     force(o, x, y, t) -> upward push } } }    // optional: wind, updrafts. Gravity is 21, so 10-16 is strong; it must be clearly visible
@@ -66,5 +69,5 @@ The dev server is already running. Don't start or stop it.
 - `node dev/shot.mjs <key> 2,6,10,14,18,22,26,29` and the same with `--phone`. Open the pictures in `shots/` and look hard at them.
 - `node dev/shot.mjs <key> 8 --free "40,5,12:44,4,-10:45" --tag close --hide` to inspect something up close.
 - `node dev/shot.mjs <key> --play` for the frame rate, with a bot playing.
-- `node dev/fair.mjs <key>` must print `ok`: no dead ends, the careful bot under 1 bump, the average one between 1.5 and 3, "first try" finishing 30-45% and "decent" 85-97%.
+- `node dev/fair.mjs <key>` must print `ok`: no dead ends, the careful bot under 1 bump, "first try" lasting at least 20 s and finishing 10-25%, "decent" finishing 70-93%.
 Look, criticise as if you were the person who rejected the last one, fix, look again. Expect at least five rounds. Both picture shapes matter equally.

@@ -1,0 +1,8 @@
+// Is the picture steady? Follows a fixed point in the background and one eye, frame by frame, on the menu, in play and on the score card: node dev/steady.mjs [chapter]
+import { open } from './browser.mjs';
+const k = process.argv[2] || 'iitbombay', p = await open({ w: 1280, h: 760, url: `http://127.0.0.1:8951/?chapter=${k}&drain=14` }); await p.until('window.GhostDash', 60);
+const watch = s => p.ev(`(async()=>{ const G=GhostDash.stage,a=[],ts=[],t0=performance.now(); let X=null,hid=0,wx=G.boo.position.x;
+ await new Promise(done=>{ const f=t=>{ const bx=G.boo.position.x; if(X===null||X<bx) { X=bx+14; a.push(null); } const q=G.project(X,6,-15); a.push([q[0]*1280,q[1]*760,bx]); ts.push(t); if(!G.boo.visible) hid++; if(GhostDash.state==='play'&&GhostDash.run.y<5&&GhostDash.run.vy<1) GhostDash.run.tap(); performance.now()-t0<${s}*1000?requestAnimationFrame(f):done(); }; requestAnimationFrame(f); });
+ const jx=[],ys=[]; let up=0,big=0; for(let i=2;i<a.length;i++) if(a[i]&&a[i-1]&&a[i-2]) { jx.push(Math.abs(a[i][0]-2*a[i-1][0]+a[i-2][0])); ys.push(a[i][1]); } jx.sort((x,y)=>x-y); const P=f=>+jx[Math.floor(jx.length*f)].toFixed(2);
+ return {state:GhostDash.state,fps:Math.round((ts.length-1)/(ts[ts.length-1]-ts[0])*1000),sidewaysJitterPx:{typical:P(.5),bad:P(.95)},upDownPx:+(Math.max(...ys)-Math.min(...ys)).toFixed(1),framesBooHidden:hid}; })()`);
+await p.sleep(1); console.log('menu ', JSON.stringify(await watch(4))); await p.key(' '); await p.sleep(1.6); console.log('play ', JSON.stringify(await watch(3))); await p.until("GhostDash.state==='done'", 30); await p.sleep(2.5); console.log('end  ', JSON.stringify(await watch(4))); await p.close(); process.exit(0);
