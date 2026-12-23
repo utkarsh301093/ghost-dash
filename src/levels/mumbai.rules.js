@@ -1,18 +1,20 @@
 // Mumbai: Marine Drive, the terminus and the square by the Gateway, in a break in the monsoon. What gets in the way.
+import { TUNING as T } from '../sim.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const LANES = [3.1, 6.2, 9.3], FLOORH = 1.45, TRAIN = 26, TRAINV = 7, KITES = [-1.9, 1.9];
 export const COLS = 4, colX = i => -5.7 + i * 3.8, line = (o, dx) => o.mid + o.amp * Math.sin(o.ph + dx * .4);
 /* how high the wave stands, dx metres from its middle */
 export const tideH = (o, dx, t) => { const s = o.at - t, up = s > 1.9 ? .22 + .16 * Math.sin(s * 2.6) : .3 + .7 * ease((1.9 - s) / .6) - .85 * ease((-s - .95) / .9); return Math.max(.5, o.top * up + .22 * Math.sin(dx * 1.1 + t * 2.4)) * ease((5 - Math.abs(dx)) / 1.5); };
-/* what is under Boo: the promenade up to 64, the tracks from 64 to 130, then the open square by the water. p is time, so turn it into metres */
-const xOf = p => { const s = p * 30; return 5.6 * s + s * s / 30; };
+/* what is under Boo: the promenade up to 64, the tracks from 64 to 130, the open square up to 196, then the sea. p is time, so turn it into metres */
+const xOf = p => (T.speedStart * p + (T.speedEnd - T.speedStart) * p * p / 2) * T.chapterSeconds;
 export default {
   key: 'mumbai', name: 'Mumbai', at: 'in', cells: ['Meetings', 'Scope creep', 'Slack pings'],
-  /* promenade: a warm-up, a meeting, the tide, a ping. Station: the train. Square: the umbrellas, the growing tower, then weather */
+  /* promenade: a warm-up, a meeting, the tide, a ping. Station: the train. Square: the umbrellas, the growing tower, then weather over open water */
   plan({ rand, p, last, n }) {
     const pick = a => { const l = a.filter(k => k !== last); return l[Math.floor(rand() * l.length)]; }, x = xOf(p);
     if (n === 0) return pick(['kite', 'gust']); if (n === 1) return pick(['meeting', 'tide']); if (n === 2) return last === 'meeting' ? 'tide' : 'meeting'; if (n === 3) return 'ping'; if (n === 4) return 'train';
     if (x < 138) return pick(['kite', 'gust', 'ping', 'meeting']);
+    if (x > 186) return pick(['tide', 'kite', 'gust', 'ping', 'tide']);   /* nothing that needs ground to stand on */
     if (last === 'thread') return 'scope'; return x < 160 && last !== 'scope' ? 'thread' : pick(['gust', 'kite', 'tide', 'ping']);
   },
   hazards: {

@@ -1,6 +1,6 @@
 // The rules of the game. No drawing, so dev/fair.mjs can play it in Node. Units are metres. +x is forward, y is up.
 export const TUNING = {
-  chapterSeconds: 30,  // length of a chapter
+  chapterSeconds: 40,  // length of a chapter
   speedStart: 5.4,     // metres per second at the start of a chapter
   speedEnd: 7.8,       // and at the end
   gapStart: 5.1,       // opening left by an obstacle at the start
@@ -9,12 +9,12 @@ export const TUNING = {
   spacingEnd: 1.5,     // and at the end
   lift: 7.4,           // how hard one tap pushes Boo up
   gravity: 21,         // how quickly Boo drifts back down
-  drain: 2.6,          // coffee lost per second (the meter holds 100)
-  coffee: 11,          // coffee gained per cup
+  drain: 1.85,          // coffee lost per second (the meter holds 100)
+  coffee: 12,          // coffee gained per cup
   cupChance: .38,      // how often a cup follows an obstacle, 0 to 1
-  hit: 15,             // coffee lost per bump
+  hit: 14,             // coffee lost per bump
   safeSeconds: 1.2,    // after a bump, how long nothing else can hit Boo
-  stepsPerChapter: 26  // reduced motion version: moves in a chapter
+  stepsPerChapter: 34  // reduced motion version: moves in a chapter
 };
 export const FLOOR = .75, TOP = 12, R = .42;   // Boo's centre stays between FLOOR and TOP; R is Boo's size for bumps
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v;

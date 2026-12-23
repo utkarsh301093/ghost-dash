@@ -10,7 +10,7 @@ Boo is the little ghost that lives on the screen of my QuickPad, a small keypad 
 
 Tap, click or press space to float up, and let go to come back down. Coffee keeps Boo going, so grab the cups on the way.
 
-There are four chapters, all places I've spent time in: IIT Bombay, Mumbai, San Francisco and Northwestern. You can play them in any order, and each one takes about 30 seconds if you make it to the end.
+There are five chapters, all places I've spent time in: IIT Bombay, Mumbai, San Francisco, Northwestern, and New Delhi with Gurgaon (where I used to live). You can play them in any order, and each one takes about 40 seconds if you make it to the end.
 
 If your device is set to reduce motion, you get a version where nothing moves until you make a move.
 

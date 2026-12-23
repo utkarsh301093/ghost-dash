@@ -1,6 +1,6 @@
 # Building a Ghost Dash level
 
-Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. The game is four separate chapters that can be played in any order, 30 seconds each. No chapter is "the last one", so none has a grand ending. To add a place, add its key to `src/levels/order.js` and make two files:
+Ghost Dash is a one-tap 3D game. Boo, a pixel ghost, floats along +x through a real place; a tap gives a push up, gravity brings Boo down. The game is five separate chapters that can be played in any order, 40 seconds each. No chapter is "the last one", so none has a grand ending. To add a place, add its key to `src/levels/order.js` and make two files:
 
 - `src/levels/<key>.rules.js`: pure logic, runs in Node, no three.js and no DOM.
 - `src/levels/<key>.js`: the 3D world and the 3D obstacles.
@@ -19,7 +19,7 @@ Player feedback on the first 3D version: "the elements are a little too much... 
 Player feedback: "the challenges and what the problems are, like scope and exam, all of those are not very obvious". One idea per obstacle, told by its shape and movement and readable from 15 m on a phone; at most one short label in big plain letters; coral red (#E5484D) on the edges facing the gap and nowhere else. The hazard `name` is shown when Boo bumps it, so it should match the label.
 
 ## The world
-Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels about 198 m in the 30 seconds (5.6 m/s rising to 7.6). Build from **x = -40 to x = 320** so the road ahead never runs out; spread the landmarks people will recognise evenly from x = 0 to x = 220, one clear one at a time.
+Metres. +x is forward, y up, z sideways. **Boo flies at z = 0, y from 0.75 to 12, and is about 2 m wide.** Local x starts at 0 when the level starts and Boo travels about 264 m in the 40 seconds (5.4 m/s rising to 7.8). Build from **x = -40 to x = 390** so the road ahead never runs out; spread the landmarks people will recognise evenly from x = 0 to x = 220, one clear one at a time.
 
 - **Corridor:** keep |z| < 2.6 clear of scenery between y = 0 and 13 (obstacles live there). Ground at y = 0.
 - **The camera** is on the +z side, looking toward -z and forward. On wide screens it sits at about (x-6.6, 7.2, 15); on phones at (x-10.4, 8.2, 6.9) looking down the road. So the **far side (z from -4 to -400) is the stage**: near row, middle distance, backdrop, horizon. The **near side (z > 3)**: keep things under about 1.2 m tall for z between 3 and 22 near the path so nothing blocks the view of Boo (thin posts are fine if rare). Taller things at z > 24 are visible ahead on the right and should exist, or phones look at an empty field.
