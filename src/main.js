@@ -99,7 +99,7 @@ new ResizeObserver(fit).observe(box); mq.addEventListener('change', motion); cv.
 
 /* for the dev/ scripts: peek(seconds, {seed, free, hide, close, mood}) plays this chapter to that moment with Boo on autopilot and draws one frame */
 const api = {
-  tuning: T, get run() { return run; }, get state() { return state; }, rules: R, get stage() { return G; }, get dpr() { return dpr; }, get chapter() { return ORDER[cur]; },
+  tuning: T, get run() { return run; }, get state() { return state; }, get rules() { return R; }, get stage() { return G; }, get dpr() { return dpr; }, get chapter() { return ORDER[cur]; },
   peek(at, o = {}) {
     state = 'paused'; cancelAnimationFrame(raf); raf = 0; show(''); $('banner').style.opacity = 0; let s = (o.seed || 1) * 7919 % 2147483647; run = createRun(T, R[cur], () => (s = s * 16807 % 2147483647) / 2147483647); G.show(cur); let y = 6; close = o.close || 0; mood = o.mood || 'idle';
     while (run.t < at && !run.over) { run.energy = 100; run.safe = 9; run.step(1 / 120); const t = run.things.find(o => o.x + o.w / 2 > run.x - .5); y = lerp(y, t ? t.y : 6, .02); run.y = y; run.vy = 0; run.events.length = 0; if (run.t > at - .4 && Math.round(run.t * 120) % 2 === 0) { clock = 100 + run.t; paint(1 / 60, { blink: false, ...o }); } }
