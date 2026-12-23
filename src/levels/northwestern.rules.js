@@ -8,7 +8,7 @@ const thread = (o, d) => { const k = Math.cos(cl(d / 5, -1.5, 1.5) * Math.PI); r
 export const WAVES = [-6.6, 6.6];
 const storm = d => mix(4.2, 7.5, sm(2.1, 4.9, Math.abs(d)));
 
-export default { key: 'evanston', name: 'Evanston', at: 'in', cells: ['Surprise meetings', 'Scope creep', 'Slack pings'],
+export default { key: 'northwestern', name: 'Northwestern', at: 'at', cells: ['Surprise meetings', 'Scope creep', 'Slack pings'],
   /* a meeting and some pings to learn on, wind or geese, the long underpass, scope creep, and the lake to finish */
   plan({ rand, p, last, n }) {
     if (n === 0) return rand() < .5 ? 'meeting' : 'ping';

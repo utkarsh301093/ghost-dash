@@ -1,5 +1,5 @@
 // Evanston in late October: the lakefill path, the Global Hub, campus, the Purple Line and Grosse Point Lighthouse. See LEVELS.md.
-import { SKEIN, GOOSE, WAVES } from './evanston.rules.js';
+import { SKEIN, GOOSE, WAVES } from './northwestern.rules.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 /* reads a table [[key, value], ...] with straight lines between */
 const read = (T, k) => { if (k <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (k <= T[i][0]) return mix(T[i - 1][1], T[i][1], (k - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
