@@ -18,27 +18,27 @@ export default {
   hazards: {
     /* a calendar invite as big as a door slams down in front of you */
     meeting: { name: 'Meetings',
-      make({ rand, gap, lastY }) { return { gap, w: 2.6, y: near(rand, lastY, 3, 3.6, 6.2), rest: .95 }; },
+      make({ rand, gap: g, lastY }) { const gap = g * .93; return { gap, w: 2.6, y: near(rand, lastY, 3, 3.6, 6.2), rest: .86 }; },
       pose(o, t) { const s = o.at - t, k = clamp((2.7 - s) / .55, 0, 1), b = clamp((2.15 - s) / .5, 0, 1); o.up = 4.6 * (1 - k * k) + .7 * Math.sin(b * Math.PI) * (1 - b); o.jolt = b > 0 && b < 1 ? Math.sin(b * 19) * .06 * (1 - b) : 0; },
       shapes: o => wall(o.x - 1.3, o.x + 1.3, o.y - o.gap / 2, o.y + o.gap / 2 + o.up) },
     /* a cable car rolls down the hill towards you: hop over it */
     cablecar: { name: 'Cable cars',
-      make() { return { w: 5, y: 6.2, rest: .95 }; },
+      make() { return { w: 5, y: 6.2, rest: .86 }; },
       pose(o, t) { o.cx = o.x + CAR.v * (o.at - t); },
       shapes: o => { const c = o.cx === undefined ? o.x : o.cx; return [['b', c - 4.1, -5, c + 4.1, 3.1], ['b', c - 3.7, 3, c + 3.7, CAR.top]]; } },
     /* one big message that pops up, rings, and bounces on a steady beat. It is at the far end of its bounce when you get there */
     ping: { name: 'Slack pings',
-      make({ rand }) { const up = rand() < .5 ? 1 : -1, mid = 5.9 + rand() * .5; return { w: 3, up, mid, y: mid - up * .9, rest: .95 }; },
+      make({ rand }) { const up = rand() < .5 ? 1 : -1, mid = 5.9 + rand() * .5; return { w: 3, up, mid, y: mid - up * .9, rest: .86 }; },
       pose(o, t) { const s = o.at - t, k = clamp((3.6 - s) / .35, 0, 1), c = Math.cos(s * Math.PI / 1.05); o.by = o.mid + o.up * BOUNCE * c + .25; o.pop = k <= 0 ? .001 : k + .25 * Math.sin(k * Math.PI); o.ring = Math.sin(t * 34) * .09 * Math.pow(Math.abs(c), 6); },
       shapes: o => o.pop < .9 ? [] : [['b', o.x - 1.3, o.by - 1.15, o.x + 1.3, o.by + 1.15]] },
     /* a crane lowers one more crate, and one more, so the pile keeps growing */
     scope: { name: 'Scope creep',
-      make({ rand, gap, lastY }) { return { gap, w: 2.8, y: 6 + rand() * .9, rest: .95, grow: 0 }; },
+      make({ rand, gap, lastY }) { return { gap, w: 2.8, y: 6 + rand() * .9, rest: .86, grow: 0 }; },
       pose(o, t) { const s = o.at - t; o.grow = 0; for (let i = 0; i < 3; i++) o.grow += 1 - ease((1.3 + i * .8 + .65 - s) / .65); o.sway = Math.sin(t * 1.7) * .12; },
       shapes: o => wall(o.x - 1.35, o.x + 1.35, o.y - o.gap / 2 - (o.grow || 0) * FLOORH, o.y + o.gap / 2) },
     /* fog shoots up over the sea wall and carries you towards the parrots */
     wind: { name: 'Parrots',
-      make({ rand, gap }) { const y = 4 + rand() * 1; return { gap, y, top: y + 3.35, w: WIND, rest: .95 }; },
+      make({ rand, gap }) { const y = 4 + rand() * 1; return { gap, y, top: y + 3.35, w: WIND, rest: .86 }; },
       shapes: o => [['b', o.x - WIND / 2 + .6, o.top, o.x + WIND / 2 - .6, 22]],
       force: (o, x) => Math.abs(x - o.x) < WIND / 2 ? 11.5 * Math.min(1, (WIND / 2 - Math.abs(x - o.x)) / .8) : 0 },
     /* down and up again between the cables and the deck of the bridge */
@@ -48,7 +48,7 @@ export default {
       shapes: o => { const s = [], n = 10; for (let i = 0; i < n; i++) { const u = (i + .5) / n - .5, y = threadY(o, u), a = o.x + (i / n - .5) * THREAD; s.push(...wall(a, a + THREAD / n, y - o.gap / 2, y + o.gap / 2)); } return s; } },
     /* through the bridge towers while the fog heaves up and down below */
     gate: { name: 'Fog',
-      make({ rand, gap, lastY }) { return { gap, w: 3.2, y: near(rand, lastY, 3.2, 3.9, 7.6), rest: .95 }; },
+      make({ rand, gap: g, lastY }) { const gap = g * .95; return { gap, w: 3.2, y: near(rand, lastY, 3.2, 3.9, 7.6), rest: .86 }; },
       pose(o, t) { const b = (o.at - t) / 2.3; o.fog = o.y - o.gap / 2 + 1.5 * (.5 - .5 * Math.cos(b * 6.2832)); },
       shapes: o => wall(o.x - 1.45, o.x + 1.45, o.fog === undefined ? o.y - o.gap / 2 : o.fog, o.y + o.gap / 2) }
   }
